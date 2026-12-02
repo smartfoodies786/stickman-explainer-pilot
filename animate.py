@@ -94,7 +94,10 @@ def _spear(d, style, hand):
 
 
 def _bush(d, style, x, y, picked=0):
+    # two overlapping crowns so it reads as a bush, not a ring
     d.ellipse([x - 45, y - 20, x + 45, y + 20],
+              outline=style["green"], width=5)
+    d.ellipse([x - 30, y - 38, x + 55, y + 8],
               outline=style["green"], width=5)
     for i, bx in enumerate((-25, 0, 25)):
         if i < picked:
@@ -150,38 +153,69 @@ def pose_for(action, u, t):
                 "extras": {"point": True}}
 
     if action == "hunt":
-        if u < 0.55:  # stalk: slow crouched walk, spear low
-            step = math.sin(t * 6)
-            return {"cx": 360, "cy": 655,
-                    "arms": [(55, 110), (85, 100)],
-                    "legs": [(18 * step, 130), (-18 * step, 130)],
-                    "eye": "normal", "mouth": "flat", "tilt": 0.0,
-                    "extras": {"spear_arm": 55}}
-        if u < 0.70:  # thrust
+        # v3: the hunt has PREY — a stick rabbit hopping ahead and a
+        # stick lion walking in the distance. No gore: the joke is
+        # the chase and the funny miss, never a kill.
+        if 0.30 <= u < 0.42:  # GAG 1 (v3): Ogg trips over a root
+            # mid-stalk — arms flail, big "!" — then he recovers
+            k = _smooth((u - 0.30) / 0.12)
+            return {"cx": 360 + 30 * k, "cy": 655 + 18 * math.sin(k * math.pi),
+                    "arms": [(-160, 100), (160, 100)],
+                    "legs": [(45, 130), (-50, 130)],
+                    "eye": "wide", "mouth": "o", "tilt": 0.0,
+                    # no spear_arm here: he DROPS the spear when he
+                    # trips (v2's spear crossed his face in this pose)
+                    "extras": {"gag": True,
+                               "rabbit": True, "rabbit_x": 520,
+                               "lion": True, "lion_x": 630}}
+        if u < 0.55:  # stalk — v3 Mimzo Motion gag: Ogg sneaks in
+            # with a WEIRD wobbly walk (high knees, wide arm swings)
+            # and the animals react scared, no words needed: the
+            # rabbit hops away fast, the lion watches wide-eyed
+            step = math.sin(t * 7)
+            return {"cx": 360, "cy": 655 - abs(step) * 10,
+                    "arms": [(-70 * step, 110), (70 * step, 100)],
+                    "legs": [(50 * step, 130), (-45 * step, 130)],
+                    "eye": "normal", "mouth": "flat",
+                    "tilt": 8 * math.sin(t * 6),
+                    "extras": {"spear_arm": 55, "rabbit": True,
+                               "rabbit_x": 520 + u * 90,
+                               "rabbit_scared": True,
+                               "lion": True, "lion_x": 635 - u * 30,
+                               "lion_scared": True}}
+        if u < 0.70:  # thrust — and the rabbit dashes off, too fast
             k = _smooth((u - 0.55) / 0.15)
             return {"cx": 360, "cy": 650,
                     "arms": [(_lerp(55, 105, k), 110), (85, 100)],
                     "legs": [(_lerp(10, 45, k), 130), (_lerp(-10, -30, k), 130)],
                     "eye": "wide", "mouth": "o", "tilt": 0.0,
-                    "extras": {"spear_arm": _lerp(55, 105, k)}}
-        # triumph: spear raised high
-        bob = math.sin(t * 4) * 4
-        return {"cx": 360, "cy": 640 + bob,
-                "arms": [(-170, 115), (70, 95)],
+                    "extras": {"spear_arm": _lerp(55, 105, k),
+                               "rabbit": True,
+                               "rabbit_x": 540 + k * 60, "rabbit_dash": True}}
+        # the funny miss: spear in the dirt, rabbit sitting far right
+        # nibbling like nothing happened — Ogg shrugs at the camera
+        return {"cx": 360, "cy": 640,
+                "arms": [(-115, 95), (115, 95)],
                 "legs": [(-12, 130), (12, 130)],
-                "eye": "normal", "mouth": "smile", "tilt": 0.0,
-                "extras": {"spear_arm": -170}}
+                "eye": "wide", "mouth": "o", "tilt": 10.0,
+                "extras": {"spear_arm": 115, "rabbit": True,
+                           "rabbit_x": 650, "rabbit_sit": True,
+                           "question": True}}
 
     if action == "gather":
         if u < 0.55:  # bend and pick berries, one by one — step up
             # close to the bush so the hand genuinely touches it
             k = (u - 0.18) / 0.37
             bob = math.sin(t * 5) * 5
+            # GAG 2 (v3): from u=0.40 a little kid sneaks in from the
+            # right, steals one berry and runs off with it.
+            steal = max(0.0, (u - 0.40) / 0.15)
             return {"cx": _lerp(360, 470, _smooth(k)), "cy": 700 + bob,
                     "arms": [(55, 120), (-10, 100)],
                     "legs": [(-35, 100), (35, 100)],
                     "eye": "normal", "mouth": "smile", "tilt": 0.0,
-                    "extras": {"picked": min(2, int(k * 3))}}
+                    "extras": {"picked": min(2, int(k * 3)),
+                               "steal": steal}}
         # stand, hold berries up
         k = _smooth((u - 0.55) / 0.15)
         return {"cx": 360, "cy": 640,
@@ -189,6 +223,35 @@ def pose_for(action, u, t):
                 "legs": [(-12, 130), (12, 130)],
                 "eye": "normal", "mouth": "smile", "tilt": 0.0,
                 "extras": {"picked": 3, "held_up": True}}
+
+    if action == "kids":
+        # v3: the family scene. Mum (drawn in _draw_family) carries the
+        # baby in a sling; Ogg watches the little kid; the kid plays,
+        # tries to hunt with a tiny spear, trips — then pops up with
+        # a tiny fish. All family-friendly, no graphic detail.
+        if u < 0.45:  # kid plays with a stick, wobbling; mum watches
+            wob = math.sin(t * 6) * 6
+            return {"cx": 360, "cy": 640,
+                    "arms": [(-60, 100), (60, 100)],
+                    "legs": [(-12, 130), (12, 130)],
+                    "eye": "normal", "mouth": "smile", "tilt": 0.0,
+                    "extras": {"mom": True, "kid_play": True,
+                               "kid_x": 200 + wob}}
+        if u < 0.68:  # GAG 3 (v3): the kid trips over his own tiny
+            # spear — legs in the air, big "!" — Ogg's eyes go wide
+            k = _smooth((u - 0.45) / 0.23)
+            return {"cx": 360, "cy": 640,
+                    "arms": [(-150, 100), (150, 100)],
+                    "legs": [(-12, 130), (12, 130)],
+                    "eye": "wide", "mouth": "o", "tilt": 0.0,
+                    "extras": {"mom": True, "kid_trip": k, "gag": True}}
+        # the kid pops up, tiny fish held high — "GOT ONE!"
+        bob = math.sin(t * 4) * 4
+        return {"cx": 360, "cy": 640 + bob,
+                "arms": [(-150, 100), (150, 100)],
+                "legs": [(-12, 130), (12, 130)],
+                "eye": "normal", "mouth": "laugh", "tilt": 0.0,
+                "extras": {"mom": True, "kid_fish": True}}
 
     if action == "fire":
         if u < 0.35:  # sit down by the fire: torso drops, legs fold
@@ -292,7 +355,8 @@ class SceneRenderer:
                 age = t - appear
                 pop = 1.0 + 0.45 * max(0.0, 1.0 - age / 0.18)
                 col = style["warm"] if w.rstrip(".,!?") in (
-                    "survival.", "meal.", "family.", "stories.", "tomorrow.") \
+                    "survival.", "meal.", "family.", "stories.", "tomorrow.",
+                    "falling", "over!", "fish!", "one!") \
                     else ink
                 d.text((x, y - 6 * (pop - 1.0)), w,
                        font=_font(int(54 * pop), True), fill=col)
@@ -333,6 +397,28 @@ class SceneRenderer:
             if ex.get("question"):
                 d.text((470, 480), "?", font=_font(90, True),
                        fill=style["warm"])
+            if ex.get("gag") and self.action != "kids":
+                # trip gag: big "!" pops beside Ogg (kids scene draws
+                # its own "!" next to the kid instead)
+                d.text((470, 470), "!", font=_font(110, True),
+                       fill=style["warm"])
+            if self.action == "hunt":
+                # v3: prey animals — lion in the distance (stalk only),
+                # rabbit hopping / dashing / sitting ahead of Ogg.
+                # Mimzo gag: during the weird walk both animals react
+                # scared (rabbit hops faster, ears back; lion wide-eyed)
+                if ex.get("lion"):
+                    self._draw_lion(d, style, ex["lion_x"], t,
+                                    scared=ex.get("lion_scared", False))
+                if ex.get("rabbit"):
+                    self._draw_rabbit(d, style, ex["rabbit_x"], t,
+                                      dash=ex.get("rabbit_dash", False),
+                                      sit=ex.get("rabbit_sit", False),
+                                      scared=ex.get("rabbit_scared", False))
+            if self.action == "gather" and ex.get("steal", 0) > 0:
+                self._draw_steal_kid(d, style, ex["steal"])
+            if self.action == "kids":
+                self._draw_family(d, style, pose, ex, t)
             if ex.get("point"):
                 hand = hand_pos(pose["cx"], pose["cy"], 145, 115)
                 d.ellipse([hand[0] - 8, hand[1] - 8, hand[0] + 8, hand[1] + 8],
@@ -355,6 +441,149 @@ class SceneRenderer:
         x0, y0 = (W - cw) // 2, (H - ch) // 2
         return img.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H),
                                                            Image.LANCZOS)
+
+    def _draw_rabbit(self, d, style, x, t, dash=False, sit=False,
+                     scared=False):
+        """v3 prey 1: a stick rabbit — long ears, hopping body. It hops
+        ahead while Ogg stalks, dashes off on the thrust, and sits
+        far right nibbling after the funny miss. Scared (Mimzo gag):
+        bigger hops, ears pinned back."""
+        ink = style["ink"]
+        hop = 0 if sit else -abs(math.sin(t * (11 if dash else 10))) \
+            * (24 if scared else 16)
+        hx, hy = x, 905 + hop
+        # ears (wiggle when sitting; pinned back when scared)
+        wig = math.sin(t * 5) * 6 if sit else 0
+        back = 12 if scared else 0
+        d.line([(hx - 8, hy - 16), (hx - 14 + wig + back, hy - 56)],
+               fill=ink, width=5)
+        d.line([(hx + 8, hy - 16), (hx + 16 + wig + back, hy - 58)],
+               fill=ink, width=5)
+        # head + eye
+        d.ellipse([hx - 20, hy - 20, hx + 20, hy + 20], outline=ink, width=5)
+        d.ellipse([hx + 6, hy - 6, hx + 12, hy], fill=ink)
+        # body, legs, tail — a hopping diagonal, or a sitting loaf
+        if sit:
+            d.line([(hx, hy + 18), (hx - 30, hy + 55)], fill=ink, width=5)
+            d.line([(hx - 30, hy + 55), (hx - 5, hy + 75)], fill=ink, width=5)
+            d.ellipse([hx - 42, hy + 38, hx - 28, hy + 52], fill=ink)
+        else:
+            d.line([(hx, hy + 18), (hx - 35, hy + 58)], fill=ink, width=5)
+            d.line([(hx - 35, hy + 58), (hx - 12, hy + 75)], fill=ink, width=5)
+            d.line([(hx - 18, hy + 55), (hx - 2, hy + 75)], fill=ink, width=5)
+            d.ellipse([hx - 46, hy + 42, hx - 34, hy + 54], fill=ink)
+
+    def _draw_lion(self, d, style, x, t, scared=False):
+        """v3 prey 2 (background): a stick lion strolling in the
+        distance, facing left toward Ogg — mane, walking legs, tail
+        with a tuft. Too big to hunt; Ogg wisely ignores it.
+        Drawn at 0.75 scale so the whole animal fits in frame —
+        the first pass ran off the right edge. Scared (Mimzo gag):
+        the eye goes wide instead of a dot."""
+        ink = style["ink"]
+        s = 0.75
+        hx, hy = x, 852
+        # mane: short lines radiating round the head
+        for a in range(0, 360, 45):
+            px, py = _pt(hx, hy, a, 46 * s)
+            qx, qy = _pt(hx, hy, a, 62 * s)
+            d.line([(px, py), (qx, qy)], fill=ink, width=5)
+        d.ellipse([hx - 32 * s, hy - 32 * s, hx + 32 * s, hy + 32 * s],
+                  outline=ink, width=5)
+        if scared:  # wide eye
+            d.ellipse([hx - 18 * s, hy - 12 * s, hx - 6 * s, hy],
+                      outline=ink, width=3)
+            d.ellipse([hx - 14 * s, hy - 8 * s, hx - 10 * s, hy - 4 * s],
+                      fill=ink)
+        else:
+            d.ellipse([hx - 14 * s, hy - 8 * s, hx - 8 * s, hy - 2 * s],
+                      fill=ink)  # eye
+        d.ellipse([hx - 32 * s, hy + 8 * s, hx - 20 * s, hy + 20 * s],
+                  fill=ink)  # nose
+        # body + walking legs (opposite pairs step)
+        d.line([(hx + 20 * s, hy + 28 * s), (hx + 92 * s, hy + 42 * s)],
+               fill=ink, width=6)
+        for i, lx in enumerate((hx + 30 * s, hx + 55 * s,
+                                hx + 72 * s, hx + 90 * s)):
+            step = math.sin(t * 4 + (i % 2) * math.pi) * 12
+            d.line([(lx, hy + 36 * s), (lx + step, 980)], fill=ink, width=5)
+        # tail up with a tuft
+        d.line([(hx + 92 * s, hy + 42 * s), (hx + 112 * s, hy - 2 * s)],
+               fill=ink, width=5)
+        d.ellipse([hx + 102 * s, hy - 14 * s, hx + 122 * s, hy + 6 * s],
+                  fill=ink)
+
+    def _draw_steal_kid(self, d, style, steal):
+        """GAG 2 (v3): a little kid (half-size Ogg) sneaks in from the
+        right, grabs a berry from the bush and runs off with it."""
+        kx = 620 + steal * 55
+        draw_character(d, style, kx, 812,
+                       {"arms": [(-80, 50), (-20, 50)],
+                        "legs": [(30, 65), (-30, 65)],
+                        "eye": "wide", "mouth": "smile", "tilt": 0.0},
+                       scale=0.5)
+        # the stolen berry, in the kid's reaching hand
+        hand = hand_pos(kx, 812, -80, 50, scale=0.5)
+        d.ellipse([hand[0] - 10, hand[1] - 10, hand[0] + 10, hand[1] + 10],
+                  fill=style["warm"])
+
+    def _draw_family(self, d, style, pose, ex, t):
+        """v3 kids scene: mum with baby in a sling + the little kid.
+        Mum stands right (cx 545), kid plays/trips/triumphs left."""
+        ink = style["ink"]
+        # --- mum (0.9 scale): head cy 677 puts her feet on the ground
+        draw_character(d, style, 545, 677,
+                       {"arms": [(30, 90), (-30, 90)],
+                        "legs": [(-10, 120), (10, 120)],
+                        "eye": "normal", "mouth": "smile", "tilt": 0.0},
+                       scale=0.9)
+        # hair bun so mum reads as mum, not a second Ogg
+        d.ellipse([508, 606, 536, 634], fill=ink)
+        # baby in the sling on mum's back, clearly beside her
+        # shoulder (v3 fix: the first pass hid it behind her head,
+        # where it read as a bump) — head + sling pouch
+        d.ellipse([463, 693, 507, 737], outline=ink, width=4)
+        d.ellipse([475, 709, 481, 715], fill=ink)
+        d.ellipse([489, 709, 495, 715], fill=ink)
+        d.arc([455, 685, 515, 765], start=90, end=270, fill=ink, width=4)
+        # sling strap across mum's torso
+        d.line([(520, 745), (575, 860)], fill=ink, width=5)
+
+        if ex.get("kid_play"):
+            kx = ex.get("kid_x", 200)
+            draw_character(d, style, kx, 812,
+                           {"arms": [(30, 50), (-30, 50)],
+                            "legs": [(25, 65), (-25, 65)],
+                            "eye": "normal", "mouth": "smile", "tilt": 0.0},
+                           scale=0.5)
+            # the kid's play stick, held low
+            d.line([(kx - 40, 900), (kx + 40, 860)], fill=ink, width=5)
+        elif ex.get("kid_trip"):
+            # the kid flat on his back, legs in the air, tiny spear
+            # dropped beside him — plus a big "!" overhead
+            d.ellipse([150, 876, 208, 934], outline=ink, width=5)
+            d.ellipse([168, 900, 176, 908], fill=ink)
+            d.ellipse([184, 900, 192, 908], fill=ink)
+            d.line([(208, 905), (300, 905)], fill=ink, width=5)
+            d.line([(300, 905), (345, 845)], fill=ink, width=5)
+            d.line([(300, 905), (335, 860)], fill=ink, width=5)
+            d.line([(208, 905), (170, 860)], fill=ink, width=5)
+            d.line([(250, 935), (335, 905)], fill=ink, width=5)
+            d.text((215, 760), "!", font=_font(110, True),
+                   fill=style["warm"])
+        elif ex.get("kid_fish"):
+            # the kid pops up, tiny fish held out proudly to his
+            # side at chest height (v3 fix 2: the earlier passes put
+            # it above his hands — first mid-air, then on his face)
+            draw_character(d, style, 200, 812,
+                           {"arms": [(90, 60), (-150, 55)],
+                            "legs": [(-12, 65), (12, 65)],
+                            "eye": "wide", "mouth": "laugh", "tilt": 0.0},
+                           scale=0.5)
+            d.ellipse([225, 845, 269, 869], fill=style["blue"])
+            d.polygon([(269, 857), (291, 845), (291, 869)],
+                      fill=style["blue"])
+            d.ellipse([233, 853, 239, 859], fill=style["bg"])
 
     def _draw_lying(self, d, style, breathe, t):
         ink = style["ink"]

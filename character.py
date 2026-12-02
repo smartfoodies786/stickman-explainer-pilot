@@ -8,6 +8,12 @@ same person. Only the style palette changes — never the body.
 Identity: "Ogg", an ancient human. Slender figure, about 4 heads
 tall, red headband (white in the black-and-white style) so he is
 recognisable even in a small phone frame.
+
+v3: bigger, rounder head and bigger eyes so the face actually reads
+on a phone; eyebrows that sell the expression; small hands and feet
+so the limbs end in something instead of bare lines; thicker
+cleaner strokes. Same identity (red headband, same proportions
+everywhere) — only the drawing quality changed.
 """
 import math
 
@@ -15,10 +21,10 @@ import math
 # everywhere at once. Nothing per-scene overrides them.
 CHARACTER = {
     "name": "Ogg",
-    "head_r": 52,        # head radius (px at 720x1280)
-    "torso": 150,        # neck -> hip
-    "arm_len": 100,      # shoulder -> hand
-    "leg_len": 130,      # hip -> foot
+    "head_r": 58,        # head radius (px at 720x1280) — v3: bigger/rounder
+    "torso": 145,        # neck -> hip
+    "arm_len": 105,      # shoulder -> hand
+    "leg_len": 135,      # hip -> foot
     "shoulder_drop": 35,  # head bottom -> shoulder
 }
 
@@ -55,46 +61,68 @@ def draw_character(d, style, cx, cy, pose, scale=1.0):
             (cx + hr + 16 * scale, by + 22 * scale)], fill=hb, width=4)
     d.line([(cx + hr - 6 * scale, by + 4 * scale),
             (cx + hr + 10 * scale, by + 28 * scale)], fill=hb, width=4)
-    # eyes
+    # eyes — v3: bigger, so the face reads at phone size
     if eye == "sleepy":  # closed lines
-        for ex in (-18, 18):
-            d.line([(cx + (ex - 10) * scale + tilt, cy - 18 * scale),
-                    (cx + (ex + 10) * scale + tilt, cy - 18 * scale)],
-                   fill=ink, width=4)
+        for ex in (-19, 19):
+            d.line([(cx + (ex - 11) * scale + tilt, cy - 18 * scale),
+                    (cx + (ex + 11) * scale + tilt, cy - 18 * scale)],
+                   fill=ink, width=5)
     elif eye == "wide":  # big surprised circles + pupils
-        for ex in (-18, 18):
-            d.ellipse([cx + ex * scale - 9 + tilt, cy - 18 * scale - 9,
-                       cx + ex * scale + 9 + tilt, cy - 18 * scale + 9],
+        for ex in (-19, 19):
+            d.ellipse([cx + ex * scale - 12 + tilt, cy - 18 * scale - 12,
+                       cx + ex * scale + 12 + tilt, cy - 18 * scale + 12],
                       outline=ink, width=4)
-            d.ellipse([cx + ex * scale - 3 + tilt, cy - 18 * scale - 3,
-                       cx + ex * scale + 3 + tilt, cy - 18 * scale + 3],
-                      fill=ink)
-    else:  # normal dots
-        for ex in (-18, 18):
             d.ellipse([cx + ex * scale - 4 + tilt, cy - 18 * scale - 4,
                        cx + ex * scale + 4 + tilt, cy - 18 * scale + 4],
                       fill=ink)
+    else:  # normal dots, bigger than v2
+        for ex in (-19, 19):
+            d.ellipse([cx + ex * scale - 6 + tilt, cy - 18 * scale - 6,
+                       cx + ex * scale + 6 + tilt, cy - 18 * scale + 6],
+                      fill=ink)
+    # eyebrows — they sell the expression (raised = surprised)
+    brow_y = cy - 36 * scale
+    brow_lift = 10 * scale if eye == "wide" else 0
+    for ex in (-19, 19):
+        d.line([(cx + (ex - 11) * scale + tilt, brow_y - brow_lift),
+                (cx + (ex + 11) * scale + tilt, brow_y - brow_lift)],
+               fill=ink, width=4)
     # mouth
     if mouth == "o":
-        d.ellipse([cx - 11 * scale + tilt, cy + 14 * scale,
-                   cx + 11 * scale + tilt, cy + 34 * scale],
+        d.ellipse([cx - 12 * scale + tilt, cy + 14 * scale,
+                   cx + 12 * scale + tilt, cy + 36 * scale],
                   outline=ink, width=4)
     elif mouth == "flat":
         d.line([(cx - 16 * scale + tilt, cy + 22 * scale),
                 (cx + 16 * scale + tilt, cy + 22 * scale)], fill=ink, width=4)
-    else:  # smile
-        d.arc([cx - 22 * scale + tilt, cy - 5 * scale,
-               cx + 22 * scale + tilt, cy + 28 * scale],
-              start=20, end=160, fill=ink, width=4)
+    elif mouth == "laugh":  # big open laugh
+        d.arc([cx - 26 * scale + tilt, cy - 8 * scale,
+               cx + 26 * scale + tilt, cy + 34 * scale],
+              start=10, end=170, fill=ink, width=5)
+        d.arc([cx - 18 * scale + tilt, cy + 2 * scale,
+               cx + 18 * scale + tilt, cy + 30 * scale],
+              start=10, end=170, fill=ink, width=4)
+    else:  # smile, bigger arc than v2
+        d.arc([cx - 26 * scale + tilt, cy - 8 * scale,
+               cx + 26 * scale + tilt, cy + 30 * scale],
+              start=20, end=160, fill=ink, width=5)
 
     neck = (cx, cy + hr)
     hip = (cx, cy + hr + CHARACTER["torso"] * scale)
     d.line([neck, hip], fill=ink, width=lw)
     sh = (cx, cy + hr + CHARACTER["shoulder_drop"] * scale)
+    # hands: small filled circles at the end of each arm (v3)
     for ang, ln in pose["arms"]:
-        d.line([sh, _dpt(sh[0], sh[1], ang, ln * scale)], fill=ink, width=lw)
+        hand = _dpt(sh[0], sh[1], ang, ln * scale)
+        d.line([sh, hand], fill=ink, width=lw)
+        d.ellipse([hand[0] - 7 * scale, hand[1] - 7 * scale,
+                   hand[0] + 7 * scale, hand[1] + 7 * scale], fill=ink)
+    # feet: small flat ovals at the end of each leg (v3)
     for ang, ln in pose["legs"]:
-        d.line([hip, _dpt(hip[0], hip[1], ang, ln * scale)], fill=ink, width=lw)
+        foot = _dpt(hip[0], hip[1], ang, ln * scale)
+        d.line([hip, foot], fill=ink, width=lw)
+        d.ellipse([foot[0] - 10 * scale, foot[1] - 5 * scale,
+                   foot[0] + 10 * scale, foot[1] + 5 * scale], fill=ink)
     return sh, hip
 
 

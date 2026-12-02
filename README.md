@@ -1,4 +1,4 @@
-# Stickman Explainer — v2 (animated)
+# Stickman Explainer — v3 (animated)
 
 One prompt in, one vertical explainer video out. Inspired by the
 Eliro-style stickman Shorts (stick figure + voice + one question),
@@ -11,11 +11,13 @@ frame**, not a slideshow.
 python main.py "What did ancient humans actually do all day?" --out out/video.mp4
 ```
 
-1. **Script + storyboard** — Groq (`gpt-oss-20b`) writes 5 scenes
+1. **Script + storyboard** — Groq (`gpt-oss-20b`) writes 6 scenes
    (narration + action + caption + shot description + location +
    sound cue). No key? A built-in template is used instead, so the
    demo always works. The full storyboard (with real durations) is
-   saved as JSON at `out/work/storyboard.json`.
+   saved as JSON at `out/work/storyboard.json`. One scene is always
+   about kids/family (v3), and hunt scenes always include animals
+   (v3) — see below.
 2. **Voice** — edge-tts first (free, no key), then gTTS, then offline
    flite via ffmpeg (robotic but real, no network), then silent audio
    sized to the text as a last resort. The log always says which one ran.
@@ -74,10 +76,38 @@ python main.py "What did ancient humans actually do all day?" --voice en-US-Aria
 ```
 
 The storyboard JSON for each run is saved at `out/work/storyboard.json`
-(an example is in `examples/storyboard-v2.json`). A rendered sample is
-in `out/sample-v2.mp4`, with one-scene style previews in
+(examples in `examples/storyboard-v2.json` and
+`examples/storyboard-v3.json`). A rendered sample is
+in `out/sample-v3.mp4`, with one-scene style previews in
 `out/style-minimal-scene1.mp4` and `out/style-classic-scene1.mp4`.
-The v1 slideshow sample is still in `out/sample.mp4`.
+The v2 sample is still in `out/sample-v2.mp4`, the v1 slideshow
+sample in `out/sample.mp4`.
+
+## What's new in v3 (2026-12-02)
+
+- **Kids / family scene (scene 4).** The old video never said how
+  kids were raised — now it does, family-friendly: babies ride in a
+  sling on mum's back, little ones learn everything by copying the
+  grown-ups — and falling over a lot. Mum (hair bun, baby in sling),
+  a little kid with a tiny spear, and Ogg watching them.
+- **Fun side.** Three clean visual gags, each with a "boing" SFX:
+  Ogg trips over a root mid-hunt (and drops his spear); a little
+  kid sneaks in and steals a berry while Ogg gathers; the kid
+  tries to hunt, trips, then pops up holding a tiny fish — "got
+  one!" No dark or violent humour.
+- **Animal second characters.** The hunt is no longer one lonely
+  hunter: a stick rabbit hops ahead (long ears, scared hops when
+  Ogg does his weird walk) and a stick lion strolls in the distance
+  (mane, walking legs, tail tuft). The hunt is a chase and a funny
+  miss — the rabbit dashes away, Ogg shrugs — never gore, never a
+  kill shown. Inspired by the Mimzo Motion reel "Red's Weird Walk
+  Scared All the Monkeys": Ogg's stalk is a weird wobbly walk and
+  the animals react scared, with no words needed.
+- **Better stick figure.** Ogg has a bigger, rounder head, bigger
+  eyes with eyebrows (happy / surprised / sleepy actually read),
+  thicker cleaner lines, and real hands and feet instead of bare
+  line ends. Same identity — same red headband, same proportions
+  in every scene and style.
 
 ## Styles
 
@@ -89,6 +119,26 @@ The v1 slideshow sample is still in `out/sample.mp4`.
 
 The character never changes between styles — only the palette does.
 That is deliberate: the same person must be recognisable in every shot.
+
+## Verified v3 run (2026-12-02, this repo's author machine)
+
+- Question: "What did ancient humans actually do all day?"
+- Output: `out/sample-v3.mp4` — **44.6 s, 720×1280, 24 fps,
+  H.264 + AAC, 4.50 MB** (1071 frames, 6 scenes)
+- Audio: real voice, **mean volume −16.2 dB** (not silent)
+- Script path used: **fallback template** (no `GROQ_API_KEY` was set)
+- Voice path used: **gTTS** — edge-tts was blocked by that
+  machine's network proxy (SSL error); on a normal PC / laptop,
+  edge-tts usually works first and sounds much more human.
+- Style: `colorful` (full 6 scenes).
+- QC: motion check passed on all 6 scenes (mean abs frame diff
+  5.1–11.0, threshold 0.5); frames read visually — 4 bugs found
+  and fixed before shipping (lion ran off the right edge and
+  overlapped the rabbit; the spear crossed Ogg's face when he
+  tripped; the baby hid behind mum's head; the fish floated above
+  the kid's hands, then on his face — now held out at chest
+  height).
+- Render: ~135 s for the full 44.6 s video on this machine.
 
 ## Verified v2 run (2026-12-02, this repo's author machine)
 
@@ -156,7 +206,7 @@ Deliberately **left out**:
   plainer; the offline flite fallback sounds robotic. Pick the voice
   with `--voice`.
 - **Script quality = Groq free tier.** Without a key you only get the
-  built-in ancient-humans script (other questions reuse its 5 beats
+  built-in ancient-humans script (other questions reuse its 6 beats
   with your question in scene 1). With a key, Groq writes a fresh
   script per question, within its free-tier rate limits.
 - **Sound is synthetic.** The bed is a sine chord and the pops are

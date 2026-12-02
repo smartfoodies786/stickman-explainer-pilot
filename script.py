@@ -2,7 +2,10 @@
 built-in template so the demo works offline with no key at all.
 
 A script is: {"question": str, "scenes": [{"narration": str,
-"action": str, "caption": str}, ...]} — 5 scenes, ~25-35s total.
+"action": str, "caption": str}, ...]} — 6 scenes, ~40-45s total.
+v3: one scene is always about kids/family (babies in a sling,
+kids learning by copying — and falling over), family-friendly
+and funny, never graphic.
 """
 import json
 import os
@@ -13,7 +16,7 @@ GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "gpt-oss-20b"
 
 # Built-in fallback, written for the demo question. For any other
-# question the template is adapted: the same 5 beats, question in scene 1.
+# question the template is adapted: the same 6 beats, question in scene 1.
 FALLBACK_SCENES = [
     {"narration": "What did ancient humans actually do all day? "
                   "No phones, no jobs, no alarms. Just survival.",
@@ -25,17 +28,29 @@ FALLBACK_SCENES = [
     {"narration": "First, they hunted. A small group, wooden spears, "
                   "hours of walking just to find one meal.",
      "action": "hunt", "caption": "Hunting took hours — for one meal.",
-     "shot": "Ogg stalks with his spear, thrusts, then raises the "
-             "spear in triumph.",
+     "shot": "Ogg stalks a hopping rabbit with a weird wobbly walk — "
+             "the rabbit hops away scared and a lion watches wide-eyed "
+             "in the distance; Ogg trips, thrusts, the rabbit dashes "
+             "away, and Ogg shrugs — funny miss.",
      "location": "Open ground, spear in hand",
-     "sfx": "pop on scene start"},
+     "sfx": "pop on scene start, boing on the trip"},
     {"narration": "Then they gathered. Berries, roots, and nuts — "
                   "food the whole family could share.",
      "action": "gather", "caption": "Gathering fed the whole family.",
      "shot": "Ogg bends to the berry bush, picks berries one by one, "
-             "then holds them up proudly.",
+             "then holds them up proudly — while a little kid sneaks "
+             "in and steals one berry.",
      "location": "Berry bush",
-     "sfx": "pop on scene start"},
+     "sfx": "pop on scene start, boing when the kid steals a berry"},
+    {"narration": "And the kids? Babies rode in a sling on mum's back, "
+                  "and little ones learned everything by copying the "
+                  "grown-ups — and falling over a lot.",
+     "action": "kids", "caption": "Kids learned by copying — and falling over!",
+     "shot": "Mum carries the baby in a sling while a little kid "
+             "tries to hunt with a tiny spear, trips over, then pops "
+             "up holding a tiny fish — got one!",
+     "location": "Family camp",
+     "sfx": "boing on the trip, pop when the fish goes up"},
     {"narration": "At night, fire was everything. Warmth, light, "
                   "protection — and the first stories ever told.",
      "action": "fire", "caption": "Fire was warmth, light, and stories.",
@@ -53,13 +68,23 @@ FALLBACK_SCENES = [
 ]
 
 SYSTEM_PROMPT = (
-    "You write 30-second stickman explainer videos. Return ONLY valid JSON, "
+    "You write 40-second stickman explainer videos. Return ONLY valid JSON, "
     "no markdown, no extra text: "
     '{"scenes": [{"narration": "...", "action": "...", "caption": "...", '
     '"shot": "...", "location": "...", "sfx": "..."}]} '
-    "Exactly 5 scenes. Each narration is 1-2 short sentences, 12-20 words. "
+    "Exactly 6 scenes. Each narration is 1-2 short sentences, 12-20 words. "
     "Each caption is under 8 words. Action is one word from: "
-    "wake, hunt, gather, fire, sleep, walk, talk, cook, build, think. "
+    "wake, hunt, gather, kids, fire, sleep, walk, talk, cook, build, think. "
+    "One scene MUST use action 'kids' and be about kids/family: babies "
+    "carried in a sling, kids learning by copying adults and falling "
+    "over — family-friendly and funny, never graphic or sexual. "
+    "Add 2-3 clean visual gags across the video (a trip, a stolen "
+    "berry, a surprised face) with a 'boing' or 'pop' sfx cue. "
+    "Hunt scenes must include stick animals as second characters: "
+    "a rabbit hopping away and a lion walking in the distance. "
+    "The hunt is a chase and a funny miss — never gore, never a "
+    "kill shown. Scenes should never be one lonely stickman when "
+    "the story is about hunting or family. "
     "Shot is one sentence describing what the stickman visibly does. "
     "Location is a short place name. Sfx is one short sound cue "
     "(e.g. 'pop on scene start')."
@@ -82,7 +107,7 @@ def _groq_script(question: str):
         text = text.strip("`").removeprefix("json").strip()
         data = json.loads(text)
         scenes = data["scenes"]
-        assert isinstance(scenes, list) and len(scenes) == 5
+        assert isinstance(scenes, list) and len(scenes) == 6
         for s in scenes:
             assert s["narration"] and s["caption"] and s["action"]
             s.setdefault("shot", f"Ogg acts out: {s['action']}.")

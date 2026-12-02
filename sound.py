@@ -27,6 +27,9 @@ BED_EXPR = (
 POP_EXPR = "0.5*sin(2*PI*880*t)*exp(-28*t)"
 CHIME_EXPR = ("(0.35*sin(2*PI*523.25*t)+0.25*sin(2*PI*783.99*t))"
               "*exp(-4*t)")
+# v3 "boing": rising-pitch sine sweep for the visual gags (trip,
+# stolen berry, kid falling over) — clearly synthetic, marks the joke.
+BOING_EXPR = "0.4*sin(2*PI*(250*t+150*t*t))*exp(-6*t)"
 
 
 def _run(cmd):
@@ -55,27 +58,37 @@ def make_chime(out_path):
     return out_path
 
 
+def make_boing(out_path):
+    _run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+          "-i", f"aevalsrc={BOING_EXPR}:s=44100:d=0.6",
+          "-ac", "1", out_path])
+    return out_path
+
+
 def mix_full_audio(voice_files, scene_starts, total_dur, workdir,
-                   out_path, with_bgm=True):
+                   out_path, with_bgm=True, gag_times=None):
     """Mix per-scene voice clips (delayed to their scene starts) +
     bed + pops + final chime, then loudnorm to -16 LUFS / -1.5 dBTP.
 
     voice_files: list of audio paths, one per scene.
     scene_starts: list of start times (s), same order.
+    gag_times: optional list of seconds where a 'boing' lands (v3).
     Returns out_path (m4a/AAC)."""
     bed = os.path.join(workdir, "bed.wav")
     pop = os.path.join(workdir, "pop.wav")
     chime = os.path.join(workdir, "chime.wav")
+    boing = os.path.join(workdir, "boing.wav")
     make_bed(total_dur + 0.5, bed)
     make_pop(pop)
     make_chime(chime)
+    make_boing(boing)
 
     inputs = []
     filters = []
-    # inputs: 0..n-1 voices, n = bed, n+1 = pop, n+2 = chime
+    # inputs: 0..n-1 voices, n = bed, n+1 = pop, n+2 = chime, n+3 = boing
     for vf in voice_files:
         inputs += ["-i", vf]
-    inputs += ["-i", bed, "-i", pop, "-i", chime]
+    inputs += ["-i", bed, "-i", pop, "-i", chime, "-i", boing]
     n = len(voice_files)
 
     mix_inputs = []
@@ -99,6 +112,12 @@ def mix_full_audio(voice_files, scene_starts, total_dur, workdir,
     filters.append(
         f"[{n + 2}:a]adelay={ms}|{ms},apad=whole_dur={total_dur + 0.5:.2f}[ch]")
     mix_inputs.append("[ch]")
+    # v3: one boing per gag moment (trip, stolen berry, kid falling)
+    for j, gt in enumerate(gag_times or []):
+        ms = int(gt * 1000)
+        filters.append(
+            f"[{n + 3}:a]adelay={ms}|{ms},apad=whole_dur={total_dur + 0.5:.2f}[b{j}]")
+        mix_inputs.append(f"[b{j}]")
 
     # normalize=1 divides by the input count, so the summed voice +
     # bed + pops can never clip above 0 dBFS before loudnorm; the

@@ -121,10 +121,16 @@ def main() -> int:
     silent = os.path.join(args.workdir, "silent.mp4")
     concat_segments(seg_files, args.workdir, silent)
 
-    # ---- audio: voice + bed + pops, loudnorm ----
+    # ---- audio: voice + bed + pops + gag boings, loudnorm ----
+    # v3 gag moments (fractions of their scene): hunt trip 0.36,
+    # berry steal 0.47, kid trip 0.56 — a boing lands on each.
+    gag_frac = {"hunt": 0.36, "gather": 0.47, "kids": 0.56}
+    gag_times = [starts[i] + gag_frac[s["action"]] * dur
+                 for i, (s, dur) in enumerate(zip(scenes, durations))
+                 if s.get("action") in gag_frac]
     audio_mix = os.path.join(args.workdir, "mix.m4a")
     mix_full_audio(voice_files, starts, total, args.workdir, audio_mix,
-                   with_bgm=not args.no_bgm)
+                   with_bgm=not args.no_bgm, gag_times=gag_times)
     mux_audio(silent, audio_mix, args.out)
     print(f"[done] {args.out} ({total:.1f}s, {len(scenes)} scenes, "
           f"style={style_name}, script={script_source}) "
