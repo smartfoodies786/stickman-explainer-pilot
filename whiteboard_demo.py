@@ -66,8 +66,10 @@ def draw_frame(style, scene_i, t, dur):
            font=_hand_font(44), fill=style["accent"])
     d.line([(50, 100), (670, 100)], fill=style["box_edge"], width=2)
 
-    # caption pops word by word from u=0.10
-    words = _word_layout(caption, _hand_font(78))
+    # caption pops word by word from u=0.10; env styles put it
+    # inside the board (board top y=130), plain whiteboard keeps 115
+    words = _word_layout(caption, _hand_font(78),
+                         y0=190 if style.get("env") else 115)
     for i, (w, x, y) in enumerate(words):
         appear = 0.10 * dur + i * 0.28
         if t >= appear:

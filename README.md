@@ -32,7 +32,7 @@ python main.py "What did ancient humans actually do all day?" --out out/video.mp
    `out/character-sheet.png` (8 expressions + 4 poses) and
    `out/character-showcase.mp4` (7 s showreel) — build them with
    `python character_showcase.py`.
-4. **Style picker** — `--style minimal | colorful | classic | whiteboard`
+4. **Style picker** — `--style minimal | colorful | classic | whiteboard | whiteboard-warm | whiteboard-class`
    (default `colorful`). Each style really renders differently:
    paper colour, line weight, grid, caption treatment, prop colours.
    Whiteboard (v6) is marker-on-board: white board, black marker
@@ -200,6 +200,8 @@ character pass, shown not just described:
 | `minimal` | B1 · Minimal Line Art | Near-white paper, faint grid, fine pen lines, navy accents |
 | `classic` | A1 · Classic Black & White | Black paper, white lines, maximum contrast |
 | `whiteboard` | Whiteboard · Marker on Board | White board, marker ink, handwriting captions, board frame + tray |
+| `whiteboard-warm` | Whiteboard · Warm Studio | Marker board on a warm cream wall + wooden desk, wall clock |
+| `whiteboard-class` | Whiteboard · Cozy Classroom | Marker board on a soft sage wall + wooden desk, wall clock |
 
 The character never changes between styles — only the palette does.
 That is deliberate: the same person must be recognisable in every shot.
@@ -230,6 +232,29 @@ That is deliberate: the same person must be recognisable in every shot.
   Stickman07.08 "Your mom" phone call; HB Animation fake-sick
   shopping joke. Adapt the situation + twist, never the exact
   dialogue or footage.
+
+## Verified v7 run — whiteboard environments (2026-12-02)
+
+- The plain white whiteboard looked flat, so it got an environment:
+  the board now hangs on a coloured wall above a wooden desk, with a
+  soft shadow, a wall clock and markers + eraser on the desk edge.
+  Characters and marker text are unchanged — only the environment.
+- Two options, same "I'm Fine" scene, both **13.9 s, 720×1280,
+  24 fps, H.264 + AAC**, voice gTTS:
+  - A — `--style whiteboard-warm` → `out/whiteboard-env-a.mp4`
+    (warm cream wall, wooden desk)
+  - B — `--style whiteboard-class` → `out/whiteboard-env-b.mp4`
+    (soft sage classroom wall, wooden desk)
+  - `python whiteboard_demo.py --style whiteboard-warm --out out/whiteboard-env-a.mp4`
+- Frames read visually (3 per option): warm/sage wall, board shadow,
+  clock and desk all read; captions and characters readable, no
+  clipped text. Minor: characters' feet sit right on the board's
+  bottom edge (ground line at y=980, board ends at y=1000).
+- Recommendation: **A (warm studio)** — the cream wall feels warmer
+  and more premium on a phone screen; the sage in B reads slightly
+  colder. Both are in the repo; nabil picks.
+- Regression: `main.py --style whiteboard-warm --scenes 1` renders
+  fine (QC motion diff 8.74 OK); `--style colorful` still works.
 
 ## Verified v3 run (2026-12-02, this repo's author machine)
 

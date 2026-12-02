@@ -46,10 +46,53 @@ def _hand_font(size):
         return _font(size, bold=True)
 
 
+def _lerp_color(c1, c2, t):
+    return tuple(int(a + (b - a) * t) for a, b in zip(c1, c2))
+
+
+def _draw_env(d, style):
+    """v7 environment for the whiteboard styles: the board hangs on
+    a coloured wall (warm cream / soft sage gradient) above a wooden
+    desk — no flat white void. Board: white panel (36,130)-(684,1000)
+    with a soft shadow; header sits on the wall above it (y~55),
+    narration box sits on the desk below it (y 1030+). A small wall
+    clock decorates the top-right of the wall; markers + eraser lie
+    on the desk edge just above the narration box."""
+    # wall gradient, top -> board bottom
+    top, bot = style["wall_top"], style["wall_bottom"]
+    for y in range(0, 1001):
+        d.line([(0, y), (W, y)], fill=_lerp_color(top, bot, y / 1000))
+    # wooden desk band, board bottom -> bottom of frame
+    desk, dark = style["desk"], style["desk_dark"]
+    d.rectangle([0, 1000, W, H], fill=desk)
+    for py in (1060, 1140, 1220):
+        d.line([(0, py), (W, py)], fill=dark, width=3)
+    # board shadow + white panel + aluminium frame
+    d.rectangle([44, 138, 692, 1008], fill=style["shadow"])
+    d.rectangle([36, 130, 684, 1000], fill=style["board_bg"],
+                outline=(150, 150, 150), width=6)
+    # wall clock, top-right on the wall (clear of the header text)
+    cx, cy, r = 622, 68, 27
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255),
+              outline=(120, 90, 60), width=4)
+    d.line([(cx, cy), (cx, cy - 16)], fill=(60, 60, 60), width=3)
+    d.line([(cx, cy), (cx + 12, cy + 6)], fill=(60, 60, 60), width=3)
+    # marker tray on the desk edge, above the narration box
+    d.line([(60, 1018), (660, 1018)], fill=dark, width=3)
+    for mx, col in ((110, (210, 40, 40)), (190, (30, 90, 200))):
+        d.rounded_rectangle([mx, 1020, mx + 62, 1030], radius=5, fill=col)
+    d.rounded_rectangle([560, 1020, 620, 1030], radius=5,
+                        fill=(90, 90, 90))  # eraser
+
+
 def _board_frame(d, style):
     """Whiteboard frame, drawn inset so the slow camera zoom (which
     crops ~3% at the edges) never cuts it off: aluminium border +
-    a marker tray with a red and a blue marker at the bottom."""
+    a marker tray with a red and a blue marker at the bottom.
+    Env styles (v7) get the full wall + desk environment instead."""
+    if style.get("env"):
+        _draw_env(d, style)
+        return
     frame = (150, 150, 150)
     d.rectangle([24, 24, W - 24, H - 24], outline=frame, width=8)
     # marker tray (above the narration box, inside the frame)
@@ -355,7 +398,11 @@ class SceneRenderer:
         self.pop_start = 0.58 if self.action == "wake" else 0.10
         cap_font = _hand_font(74) if style.get("hand_font") \
             else _font(54, True)
-        self.words = _word_layout(scene.get("caption", ""), cap_font)
+        # env styles: the board starts at y=130, so captions move
+        # inside the board (y0=190); plain whiteboard keeps y0=115.
+        cap_y0 = 190 if style.get("env") else 115
+        self.words = _word_layout(scene.get("caption", ""), cap_font,
+                                  y0=cap_y0)
 
     def draw_frame(self, t):
         style = self.style
