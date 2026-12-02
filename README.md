@@ -1,4 +1,4 @@
-# Stickman Explainer — v3 (animated)
+# Stickman Explainer — v4 (character redesign)
 
 One prompt in, one vertical explainer video out. Inspired by the
 Eliro-style stickman Shorts (stick figure + voice + one question),
@@ -23,10 +23,15 @@ python main.py "What did ancient humans actually do all day?" --out out/video.mp
    sized to the text as a last resort. The log always says which one ran.
 3. **Visuals** — Pillow draws **every frame at 24 fps** from code:
    one fixed character ("Ogg", same proportions, same red headband
-   in every scene and every style), pose timelines per action
-   (walk-in, stretch, shrug, point, spear thrust, berry picking,
-   sitting by the fire, sleeping under the stars), slow camera zoom,
-   word-by-word caption pop-in. No copied images.
+   in every scene and every style — v4: bigger rounder head, real
+   eyes with sclera + pupils, angled eyebrows, fur tunic, 8
+   expressions), pose timelines per action (walk-in, stretch,
+   shrug, point, spear thrust, berry picking, sitting by the fire,
+   sleeping under the stars), slow camera zoom, word-by-word
+   caption pop-in. No copied images. See him first:
+   `out/character-sheet.png` (8 expressions + 4 poses) and
+   `out/character-showcase.mp4` (7 s showreel) — build them with
+   `python character_showcase.py`.
 4. **Style picker** — `--style minimal | colorful | classic`
    (default `colorful`). Each style really renders differently:
    paper colour, line weight, grid, caption treatment, prop colours.
@@ -82,6 +87,38 @@ in `out/sample-v3.mp4`, with one-scene style previews in
 `out/style-minimal-scene1.mp4` and `out/style-classic-scene1.mp4`.
 The v2 sample is still in `out/sample-v2.mp4`, the v1 slideshow
 sample in `out/sample.mp4`.
+
+## What's new in v4 (2026-12-02) — the character
+
+Nabil: "character better karo or mujay show karo" — so v4 is the
+character pass, shown not just described:
+- **Better face.** Bigger, rounder head (r 62) with a thicker
+  outline and a short neck; real eyes — white sclera ovals with
+  black pupils that look in a direction (plus a glint on wide
+  eyes) — instead of bare dots; eyebrows angled per expression;
+  hair tuft above the headband; blush cheeks on happy/laugh.
+- **8 expressions, each visibly different in a still frame:**
+  happy, surprised, sad, angry, determined, sleepy, laugh,
+  confused. Old eye/mouth values still work — `expression`
+  just overrides them.
+- **Better body.** A fur tunic (outlined trapezoid, jagged hem,
+  belt) and a shoulder line, so Ogg is a person, not a bare
+  line; bigger hands (r 9) and feet; thicker cleaner strokes.
+  Same identity — same red headband, same proportions, same
+  colours per style.
+- **Show it.** `out/character-sheet.png` — 720×1280 sheet, 8
+  expressions + 4 poses (walk / point / shrug / sit), labelled.
+  `out/character-showcase.mp4` — 7 s, 720×1280, 24 fps, H.264 +
+  AAC, gTTS voice ("Hi! I'm Ogg!", mean −25.1 dB over the 7 s —
+  the line is ~2 s, the rest is padded silence): Ogg walks in,
+  waves happy, goes surprised, sad, determined, points and
+  laughs. Rebuild both with `python character_showcase.py`.
+- Verified visually before shipping: sheet + 3 clip frames read
+  by eye — faces genuinely differ (happy closed-arc eyes + smile,
+  sad sclera + frown, laugh open mouth + tongue); one bug fixed
+  ("DETERMINED" label was clipped at the left edge). Full-video
+  regression: scene 1 re-rendered with the v4 character, 7.3 s,
+  720×1280, audio OK.
 
 ## What's new in v3 (2026-12-02)
 
