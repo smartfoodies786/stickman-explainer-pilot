@@ -1,26 +1,41 @@
-# Stickman Explainer — Pilot
+# Stickman Explainer — v2 (animated)
 
 One prompt in, one vertical explainer video out. Inspired by the
 Eliro-style stickman Shorts (stick figure + voice + one question),
-rebuilt as a free, local, no-GPU pipeline.
+rebuilt as a free, local, no-GPU pipeline — now **animated frame by
+frame**, not a slideshow.
 
 **What it does**
 
-```
+```bash
 python main.py "What did ancient humans actually do all day?" --out out/video.mp4
 ```
 
-1. **Script** — Groq (`gpt-oss-20b`) writes 5 scenes (narration + action
-   + caption). No key? A built-in template is used instead, so the demo
-   always works.
+1. **Script + storyboard** — Groq (`gpt-oss-20b`) writes 5 scenes
+   (narration + action + caption + shot description + location +
+   sound cue). No key? A built-in template is used instead, so the
+   demo always works. The full storyboard (with real durations) is
+   saved as JSON at `out/work/storyboard.json`.
 2. **Voice** — edge-tts first (free, no key), then gTTS, then offline
    flite via ffmpeg (robotic but real, no network), then silent audio
    sized to the text as a last resort. The log always says which one ran.
-3. **Visuals** — Pillow draws every frame from code: whiteboard style,
-   720×1280, one stickman pose per action (wake / hunt / gather / fire /
-   sleep …). No copied images.
-4. **Edit** — ffmpeg stitches one still + its voice per scene into a
-   720×1280 H.264 + AAC mp4, ~30 seconds.
+3. **Visuals** — Pillow draws **every frame at 24 fps** from code:
+   one fixed character ("Ogg", same proportions, same red headband
+   in every scene and every style), pose timelines per action
+   (walk-in, stretch, shrug, point, spear thrust, berry picking,
+   sitting by the fire, sleeping under the stars), slow camera zoom,
+   word-by-word caption pop-in. No copied images.
+4. **Style picker** — `--style minimal | colorful | classic`
+   (default `colorful`). Each style really renders differently:
+   paper colour, line weight, grid, caption treatment, prop colours.
+5. **Sound** — code-generated quiet chord bed + soft "pop" at each
+   scene start + chime on the final payoff, mixed under the voice
+   and loudness-normalised (ffmpeg loudnorm, −16 LUFS / −1.5 dBTP).
+   `--no-bgm` skips the bed.
+6. **Acceptance pass** — `qc.py` samples the real MP4: per-scene
+   motion check (two frames 1 s apart must actually differ),
+   one frame per scene + a contact sheet for a human visual read,
+   and a mean-volume check so a silent video can never pass as voiced.
 
 ## Setup (3 steps)
 
@@ -40,19 +55,63 @@ phir neeche wala command chalao. `ffmpeg` pehle se installed hona chahiye
 # Demo (no key needed — built-in script + best available free voice)
 python main.py "What did ancient humans actually do all day?" --out out/video.mp4
 
+# Pick a style
+python main.py "What did ancient humans actually do all day?" --style minimal --out out/video-minimal.mp4
+python main.py "What did ancient humans actually do all day?" --style classic --out out/video-classic.mp4
+
+# Quick style preview: first scene only
+python main.py "What did ancient humans actually do all day?" --style minimal --scenes 1 --out out/preview.mp4
+
+# No background music (voice + pop SFX only)
+python main.py "What did ancient humans actually do all day?" --no-bgm --out out/video.mp4
+
 # With your own script (free Groq key — never paste it in chat or in a file)
-export GROQ_API_KEY="your-key-here"
+export GROQ_API_KEY=<redacted>
 python main.py "Why is the sky blue?" --out out/video.mp4
 
 # Different voice (edge-tts voice name)
 python main.py "What did ancient humans actually do all day?" --voice en-US-AriaNeural
 ```
 
-The script JSON for each run is saved at `out/work/script.json`.
-A rendered sample is in `out/sample.mp4` and its script in
-`examples/sample-script.json`.
+The storyboard JSON for each run is saved at `out/work/storyboard.json`
+(an example is in `examples/storyboard-v2.json`). A rendered sample is
+in `out/sample-v2.mp4`, with one-scene style previews in
+`out/style-minimal-scene1.mp4` and `out/style-classic-scene1.mp4`.
+The v1 slideshow sample is still in `out/sample.mp4`.
 
-## Verified pilot run (2026-11-18, this repo's author machine)
+## Styles
+
+| Flag | Style | Look |
+| --- | --- | --- |
+| `colorful` (default) | B2 · Colorful Hand-Drawn | Warm paper, coloured props, ivory caption label |
+| `minimal` | B1 · Minimal Line Art | Near-white paper, faint grid, fine pen lines, navy accents |
+| `classic` | A1 · Classic Black & White | Black paper, white lines, maximum contrast |
+
+The character never changes between styles — only the palette does.
+That is deliberate: the same person must be recognisable in every shot.
+
+## Verified v2 run (2026-12-02, this repo's author machine)
+
+- Question: "What did ancient humans actually do all day?"
+- Output: `out/sample-v2.mp4` — **34.6 s, 720×1280, 24 fps,
+  H.264 + AAC, 3.25 MB** (831 frames)
+- Audio: real voice, **−16.3 LUFS integrated, peak −1.46 dB,
+  mean volume −16.3 dB** (not silent, not clipped)
+- Script path used: **fallback template** (no `GROQ_API_KEY` was set)
+- Voice path used: **gTTS** — edge-tts was blocked by that
+  machine's network proxy (SSL error); gTTS worked this time.
+  On a normal PC / laptop, edge-tts usually works first and sounds
+  much more human. In the earlier v1 run on the same machine, gTTS
+  answered 429 and the offline flite voice ran instead.
+- Style: `colorful` (full 5 scenes); `minimal` and `classic`
+  verified as 7.3 s scene-1 clips with visibly different rendering.
+- QC: motion check passed on all 5 scenes (mean abs frame diff
+  4.9–9.8, threshold 0.5); frames read visually — 3 bugs found and
+  fixed before shipping (stretch arms crossed the head; gather hand
+  never touched the berries; fire "sit" read as standing).
+- Render: ~105 s for the full 34.6 s video on this machine.
+
+## Verified v1 run (2026-11-18, this repo's author machine)
 
 - Question: "What did ancient humans actually do all day?"
 - Output: `out/sample.mp4` — **28.5 s, 720×1280, H.264 + AAC, 445 KB**
@@ -60,26 +119,50 @@ A rendered sample is in `out/sample.mp4` and its script in
 - Script path used: **fallback template** (no `GROQ_API_KEY` was set)
 - Voice path used: **flite-offline** — edge-tts was blocked by that
   machine's network proxy (SSL error) and gTTS answered 429, so the
-  offline flite voice ran instead. On a normal PC / laptop, edge-tts
-  usually works first and sounds much more human.
+  offline flite voice ran instead.
+- v1 was one still image per scene (a slideshow). v2 replaces it
+  with frame-by-frame animation; `draw.py` (the v1 still renderer)
+  is kept in the repo for reference.
+
+## What v2 took from the Stickman Video Director skill
+
+The improvements follow the ideas of
+[kaomei/stickman-video-director](https://github.com/kaomei/stickman-video-director)
+(MIT, ~9,500 stars) — specifically its **Code Engine (B)**: layered
+assets + write/run code to animate locally, style catalogues
+(B1 Minimal Line Art, B2 Colorful Hand-Drawn, A1 Classic Black &
+White), one fixed character identity across scenes, scene/shot
+ledgers, semantic single-line captions, story-led sound (bed + action
+SFX + emotional punctuation, voice in front), and frame-sampled QC
+of the actual encoded video. All code here is our own; nothing was
+copied from that repo. Credit and link are kept in `styles.py`,
+`character.py`, `animate.py` and `sound.py`.
+
+Deliberately **left out**:
+
+- **Model Engine (A) / Google Flow video generation** — it needs
+  paid video-model credits. This pipeline stays free and local.
+- **The "1B free credits / VPN / redeem code" method** from the
+  Mr Secret reel about this skill — unverified claims; not used,
+  not recommended, not in this repo.
+- The skill's licensed music/SFX library — our bed and pops are
+  sine waves generated in code, so there is nothing to license.
 
 ## Honest limits
 
 - **Stickman only.** No realistic video, no Veo, no GPU — that is the
   point: it is cheap and free, but it will never look like a filmed scene.
-- **Voice is TTS, not a human.** edge-tts sounds decent; the offline
-  flite fallback sounds robotic. Pick the voice with `--voice`.
+- **Voice is TTS, not a human.** edge-tts sounds decent; gTTS is
+  plainer; the offline flite fallback sounds robotic. Pick the voice
+  with `--voice`.
 - **Script quality = Groq free tier.** Without a key you only get the
   built-in ancient-humans script (other questions reuse its 5 beats
   with your question in scene 1). With a key, Groq writes a fresh
   script per question, within its free-tier rate limits.
+- **Sound is synthetic.** The bed is a sine chord and the pops are
+  sine blips — they mark beats and fill silence, but they are not
+  recorded Foley or real music.
 - **No viral guarantee.** The Eliro channel this copies has 21 videos,
   171K subscribers and one 18M-view video — the tool can copy the
   *format*, not the views. Views depend on the question, the script
   and distribution.
-- **Still images per scene.** Each scene is one drawn frame held for
-  the narration — no frame-by-frame animation yet. That is the next
-  step if the pilot is worth continuing (simple arm/head movement,
-  then a web UI).
-- No key, token or password is ever stored in this repo. `GROQ_API_KEY`
-  comes from the environment only.

@@ -17,28 +17,52 @@ MODEL = "gpt-oss-20b"
 FALLBACK_SCENES = [
     {"narration": "What did ancient humans actually do all day? "
                   "No phones, no jobs, no alarms. Just survival.",
-     "action": "wake", "caption": "No phones. No jobs. Just survival."},
+     "action": "wake", "caption": "No phones. No jobs. Just survival.",
+     "shot": "Ogg walks in, stretches awake, shrugs at the camera, "
+             "then points up at the question.",
+     "location": "Open ground at sunrise",
+     "sfx": "pop on question reveal"},
     {"narration": "First, they hunted. A small group, wooden spears, "
                   "hours of walking just to find one meal.",
-     "action": "hunt", "caption": "Hunting took hours — for one meal."},
+     "action": "hunt", "caption": "Hunting took hours — for one meal.",
+     "shot": "Ogg stalks with his spear, thrusts, then raises the "
+             "spear in triumph.",
+     "location": "Open ground, spear in hand",
+     "sfx": "pop on scene start"},
     {"narration": "Then they gathered. Berries, roots, and nuts — "
                   "food the whole family could share.",
-     "action": "gather", "caption": "Gathering fed the whole family."},
+     "action": "gather", "caption": "Gathering fed the whole family.",
+     "shot": "Ogg bends to the berry bush, picks berries one by one, "
+             "then holds them up proudly.",
+     "location": "Berry bush",
+     "sfx": "pop on scene start"},
     {"narration": "At night, fire was everything. Warmth, light, "
                   "protection — and the first stories ever told.",
-     "action": "fire", "caption": "Fire was warmth, light, and stories."},
+     "action": "fire", "caption": "Fire was warmth, light, and stories.",
+     "shot": "Ogg sits by the fire, warms his hands, looks up at "
+             "the stars while the flames flicker.",
+     "location": "Campfire at night",
+     "sfx": "pop on scene start"},
     {"narration": "Then they slept, early, under the stars. And the "
                   "next morning, it all started again.",
-     "action": "sleep", "caption": "Sleep early. Repeat tomorrow."},
+     "action": "sleep", "caption": "Sleep early. Repeat tomorrow.",
+     "shot": "Ogg lies under the stars, breathing slowly, 'z's "
+             "floating up as the night settles.",
+     "location": "Under the stars at night",
+     "sfx": "pop on scene start, chime on the payoff"},
 ]
 
 SYSTEM_PROMPT = (
     "You write 30-second stickman explainer videos. Return ONLY valid JSON, "
     "no markdown, no extra text: "
-    '{"scenes": [{"narration": "...", "action": "...", "caption": "..."}]} '
+    '{"scenes": [{"narration": "...", "action": "...", "caption": "...", '
+    '"shot": "...", "location": "...", "sfx": "..."}]} '
     "Exactly 5 scenes. Each narration is 1-2 short sentences, 12-20 words. "
     "Each caption is under 8 words. Action is one word from: "
-    "wake, hunt, gather, fire, sleep, walk, talk, cook, build, think."
+    "wake, hunt, gather, fire, sleep, walk, talk, cook, build, think. "
+    "Shot is one sentence describing what the stickman visibly does. "
+    "Location is a short place name. Sfx is one short sound cue "
+    "(e.g. 'pop on scene start')."
 )
 
 
@@ -61,6 +85,9 @@ def _groq_script(question: str):
         assert isinstance(scenes, list) and len(scenes) == 5
         for s in scenes:
             assert s["narration"] and s["caption"] and s["action"]
+            s.setdefault("shot", f"Ogg acts out: {s['action']}.")
+            s.setdefault("location", "Open ground")
+            s.setdefault("sfx", "pop on scene start")
         return {"question": question, "scenes": scenes}, "groq"
     except Exception as e:  # network, bad key, bad JSON -> fallback
         return None, f"groq failed ({type(e).__name__}: {e})"

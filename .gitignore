@@ -1,6 +1,13 @@
-out/
 __pycache__/
 .venv/
 .env
+out/work
+out/work-minimal
+out/work-classic
+out/work-smoke
+demo/work
 *.mp4
 !out/sample.mp4
+!out/sample-v2.mp4
+!out/style-minimal-scene1.mp4
+!out/style-classic-scene1.mp4

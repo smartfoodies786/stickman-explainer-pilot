@@ -1,0 +1,70 @@
+{
+  "question": "What did ancient humans actually do all day?",
+  "style": "colorful",
+  "style_label": "B2 · Colorful Hand-Drawn",
+  "script_source": "fallback-template",
+  "voice_sources": [
+    "gtts",
+    "gtts",
+    "gtts",
+    "gtts",
+    "gtts"
+  ],
+  "scenes": [
+    {
+      "scene": 1,
+      "action": "wake",
+      "shot": "Ogg walks in, stretches awake, shrugs at the camera, then points up at the question.",
+      "location": "Open ground at sunrise",
+      "caption": "No phones. No jobs. Just survival.",
+      "narration": "What did ancient humans actually do all day? No phones, no jobs, no alarms. Just survival.",
+      "sfx": "pop on question reveal",
+      "start_s": 0.0,
+      "duration_s": 7.3
+    },
+    {
+      "scene": 2,
+      "action": "hunt",
+      "shot": "Ogg stalks with his spear, thrusts, then raises the spear in triumph.",
+      "location": "Open ground, spear in hand",
+      "caption": "Hunting took hours — for one meal.",
+      "narration": "First, they hunted. A small group, wooden spears, hours of walking just to find one meal.",
+      "sfx": "pop on scene start",
+      "start_s": 7.3,
+      "duration_s": 7.15
+    },
+    {
+      "scene": 3,
+      "action": "gather",
+      "shot": "Ogg bends to the berry bush, picks berries one by one, then holds them up proudly.",
+      "location": "Berry bush",
+      "caption": "Gathering fed the whole family.",
+      "narration": "Then they gathered. Berries, roots, and nuts — food the whole family could share.",
+      "sfx": "pop on scene start",
+      "start_s": 14.45,
+      "duration_s": 6.31
+    },
+    {
+      "scene": 4,
+      "action": "fire",
+      "shot": "Ogg sits by the fire, warms his hands, looks up at the stars while the flames flicker.",
+      "location": "Campfire at night",
+      "caption": "Fire was warmth, light, and stories.",
+      "narration": "At night, fire was everything. Warmth, light, protection — and the first stories ever told.",
+      "sfx": "pop on scene start",
+      "start_s": 20.76,
+      "duration_s": 7.42
+    },
+    {
+      "scene": 5,
+      "action": "sleep",
+      "shot": "Ogg lies under the stars, breathing slowly, 'z's floating up as the night settles.",
+      "location": "Under the stars at night",
+      "caption": "Sleep early. Repeat tomorrow.",
+      "narration": "Then they slept, early, under the stars. And the next morning, it all started again.",
+      "sfx": "pop on scene start, chime on the payoff",
+      "start_s": 28.18,
+      "duration_s": 6.46
+    }
+  ]
+}
