@@ -32,9 +32,12 @@ python main.py "What did ancient humans actually do all day?" --out out/video.mp
    `out/character-sheet.png` (8 expressions + 4 poses) and
    `out/character-showcase.mp4` (7 s showreel) — build them with
    `python character_showcase.py`.
-4. **Style picker** — `--style minimal | colorful | classic`
+4. **Style picker** — `--style minimal | colorful | classic | whiteboard`
    (default `colorful`). Each style really renders differently:
    paper colour, line weight, grid, caption treatment, prop colours.
+   Whiteboard (v6) is marker-on-board: white board, black marker
+   lines, red + blue marker accents, handwriting font (Caveat, OFL,
+   bundled in `assets/fonts/`), aluminium board frame + marker tray.
 5. **Sound** — code-generated quiet chord bed + soft "pop" at each
    scene start + chime on the final payoff, mixed under the voice
    and loudness-normalised (ffmpeg loudnorm, −16 LUFS / −1.5 dBTP).
@@ -196,9 +199,37 @@ character pass, shown not just described:
 | `colorful` (default) | B2 · Colorful Hand-Drawn | Warm paper, coloured props, ivory caption label |
 | `minimal` | B1 · Minimal Line Art | Near-white paper, faint grid, fine pen lines, navy accents |
 | `classic` | A1 · Classic Black & White | Black paper, white lines, maximum contrast |
+| `whiteboard` | Whiteboard · Marker on Board | White board, marker ink, handwriting captions, board frame + tray |
 
 The character never changes between styles — only the palette does.
 That is deliberate: the same person must be recognisable in every shot.
+
+## Verified v6 run — whiteboard + US couple-comedy conversions (2026-12-02)
+
+- New style: `--style whiteboard` (works in `main.py` too — a
+  1-scene whiteboard render was verified). Demo:
+  `python whiteboard_demo.py` → `out/whiteboard-im-fine.mp4` —
+  **13.9 s, 720×1280, 24 fps, H.264 + AAC**, 3 scenes, Ogg + Mina
+  (wife), "I'm Fine" — adapted from the trending US couple-comedy
+  format (Stick Ziko's "She Said 'I'm Fine'"), same situation +
+  twist, our own words and characters. Voice: **gTTS**, mean
+  volume **−15.9 dB**, peak −1.2 dB. Frames read visually (3 frames):
+  white board + frame + marker tray read clearly, handwriting
+  captions readable, no clipped text. Two bugs fixed before
+  shipping: a thumbs-up doodle that read as a floating red
+  keyhole, and Mina's arms stuck out sideways.
+- Audio fix (v6): `sound.py` used to skip loudnorm when the bed
+  was off, leaving the amix division in place — the first
+  whiteboard render measured −35.8 dB mean. Loudnorm now always
+  runs; only the bed is optional.
+- US husband-wife conversion list (found 2026-12-02, situations
+  only — no video downloaded or copied): Stick Ziko "I'm Fine",
+  "Last Slice", "3 Things → 17", "I'm Not Hungry", "Just One
+  Bite", "100 Questions"; Funny Toon Shorts "Are you married?"
+  phone trap; QuickStick water prank; Ben Stick "honey / mute";
+  Stickman07.08 "Your mom" phone call; HB Animation fake-sick
+  shopping joke. Adapt the situation + twist, never the exact
+  dialogue or footage.
 
 ## Verified v3 run (2026-12-02, this repo's author machine)
 

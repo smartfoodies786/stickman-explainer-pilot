@@ -10,7 +10,8 @@ No API key is needed for the demo: without GROQ_API_KEY the built-in
 script is used, and voice falls back gracefully. No key ever goes in
 the repo or in chat. Free and local: no GPU, no Veo, no paid Flow.
 
-Styles: --style minimal | colorful | classic (default colorful).
+Styles: --style minimal | colorful | classic | whiteboard
+(default colorful). Whiteboard demo: python whiteboard_demo.py.
 See styles.py for what each one changes. Inspired by the Code Engine
 (B) ideas of the Stickman Video Director skill
 (https://github.com/kaomei/stickman-video-director, MIT) — our own

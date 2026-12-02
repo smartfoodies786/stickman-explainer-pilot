@@ -126,10 +126,11 @@ def mix_full_audio(voice_files, scene_starts, total_dur, workdir,
     amix = "".join(mix_inputs) + \
         f"amix=inputs={len(mix_inputs)}:normalize=1:duration=longest[mix]"
     filters.append(amix)
-    if with_bgm:
-        filters.append("[mix]loudnorm=I=-16:TP=-1.5:LRA=11[out]")
-    else:
-        filters.append("[mix]anull[out]")
+    # loudnorm ALWAYS runs (v6 fix): with_bgm=False used to skip it
+    # and leave the amix normalize=1 division (~-17 dB for 7 inputs)
+    # in place — the whiteboard demo measured -35.8 dB mean. Only
+    # the bed is optional; the level restore is not.
+    filters.append("[mix]loudnorm=I=-16:TP=-1.5:LRA=11[out]")
     fc = ";".join(filters)
     _run(["ffmpeg", "-y", "-v", "error", *inputs,
           "-filter_complex", fc, "-map", "[out]",

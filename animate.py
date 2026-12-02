@@ -353,8 +353,9 @@ class SceneRenderer:
         # caption pops: scene 1 starts popping when pointing (u=0.58),
         # other scenes from u=0.10 — heading readable most of the scene.
         self.pop_start = 0.58 if self.action == "wake" else 0.10
-        self.words = _word_layout(scene.get("caption", ""),
-                                  _font(54, True))
+        cap_font = _hand_font(74) if style.get("hand_font") \
+            else _font(54, True)
+        self.words = _word_layout(scene.get("caption", ""), cap_font)
 
     def draw_frame(self, t):
         style = self.style
@@ -369,9 +370,13 @@ class SceneRenderer:
             for gy in range(0, H, 64):
                 d.line([(0, gy), (W, gy)], fill=(200, 205, 210), width=1)
 
-        # header
+        # header (handwriting on the whiteboard)
+        if style.get("whiteboard"):
+            _board_frame(d, style)
+        hdr_font = _hand_font(44) if style.get("hand_font") \
+            else _font(30, True)
         d.text((50, 55), f"SCENE {self.index} / {self.total}",
-               font=_font(30, True), fill=style["accent"])
+               font=hdr_font, fill=style["accent"])
         d.line([(50, 100), (670, 100)], fill=style["box_edge"], width=2)
 
         # caption words pop in, one every 0.28s from pop_start
@@ -385,8 +390,9 @@ class SceneRenderer:
                     "survival.", "meal.", "family.", "stories.", "tomorrow.",
                     "falling", "over!", "fish!", "one!") \
                     else ink
-                d.text((x, y - 6 * (pop - 1.0)), w,
-                       font=_font(int(54 * pop), True), fill=col)
+                cap = _hand_font(int(74 * pop)) if style.get("hand_font") \
+                    else _font(int(54 * pop), True)
+                d.text((x, y - 6 * (pop - 1.0)), w, font=cap, fill=col)
 
         # set dressing + figure
         _ground(d, style)
@@ -458,9 +464,10 @@ class SceneRenderer:
                     outline=style["box_edge"], width=3)
         lines = textwrap.wrap(self.scene.get("narration", ""), width=34)
         y = box_top + 18
+        narr_font = _hand_font(44) if style.get("hand_font") else _font(32)
         for line in lines[:3]:
-            d.text((65, y), line, font=_font(32), fill=ink)
-            y += 42
+            d.text((65, y), line, font=narr_font, fill=ink)
+            y += 52 if style.get("hand_font") else 42
 
         # slow camera zoom 1.00 -> 1.06 across the scene
         z = 1.0 + 0.06 * u
