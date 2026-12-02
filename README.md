@@ -1,4 +1,4 @@
-# Stickman Explainer — v4 (character redesign)
+# Stickman Explainer — v5 (the whole family)
 
 One prompt in, one vertical explainer video out. Inspired by the
 Eliro-style stickman Shorts (stick figure + voice + one question),
@@ -87,6 +87,49 @@ in `out/sample-v3.mp4`, with one-scene style previews in
 `out/style-minimal-scene1.mp4` and `out/style-classic-scene1.mp4`.
 The v2 sample is still in `out/sample-v2.mp4`, the v1 slideshow
 sample in `out/sample.mp4`.
+
+
+## What's new in v5 (2026-12-02) — the whole family, nearer to human
+
+Nabil asked for the cast one by one — wife, cat, dog, son, daughter,
+2 friends, father, mother, a newborn, a girlfriend — then: "different
+clothes, different styles for all, one time bana lo" and "character
+or behtar karo, near to human". So v5 is the full cast in one go:
+
+- **Nearer to human (all humans).** Smaller head vs body (r 54, was
+  62), longer torso/legs, clear neck + wider shoulders, torso with
+  shape, arms/legs that bend at elbow/knee, hands with a hint of
+  fingers, shoe-shaped feet, and a nose hint. Still simple stickman,
+  still fast Pillow rendering — no realistic humans, no copied
+  characters.
+- **The cast (12, all in `cast.py`).** Ogg (red headband, fur tunic);
+  Mina the wife (teal dress + white apron, long hair + bun, lashes);
+  Lila the girlfriend (lavender tunic, purple sash, ponytail);
+  Baba the father (brown robe, grey beard + moustache, staff);
+  Amma the mother (maroon dress + grey shawl, grey bun);
+  Bram friend 1 (tall, blue headband + sash); Gus friend 2 (short,
+  green cap + tunic); Kip the son (orange tunic, tiny spear);
+  Lulu the daughter (pink dress, pigtails + bows); Pip the newborn
+  (yellow blanket, always held by Mina, never alone on the ground);
+  Milo the cat (pointy ears, whiskers, orange collar); Bobo the dog
+  (floppy ears, snout, red bandana — bigger than the cat).
+  No two outfits are the same; identity is carried by hair/hat/
+  beard/shawl/props, never by colour alone (classic style is B&W).
+- **Show it.** `out/character-sheet-v5.png` — 720×1280, all 12 with
+  name + role + outfit labels. `out/family-showcase.mp4` — 10 s,
+  720×1280, 24 fps, H.264 + AAC, gTTS voice ("Meet the whole
+  family!", mean −21.9 dB): Milo steals the fish, Bobo chases him,
+  friends arrive, everyone waves. Rebuild both with
+  `python character_showcase.py`. The v4 Ogg-only sheet/clip are
+  still in `out/character-sheet.png` / `out/character-showcase.mp4`.
+- Verified visually: sheet + 3 clip frames read by eye (all 12
+  distinct; one label-overlap bug fixed by shortening labels);
+  full-pipeline regression: scene 1 re-rendered with the v5
+  character, 7.3 s, 720×1280, QC motion OK, audio −16.1 dB.
+  `cast.py` exposes `draw_wife/draw_girlfriend/draw_father/
+  draw_mother/draw_friend/draw_son/draw_daughter/draw_baby/
+  draw_cat/draw_dog` for future scenes; the main video still uses
+  Ogg + the v3 family/animal scenes — full-cast scenes are next.
 
 ## What's new in v4 (2026-12-02) — the character
 

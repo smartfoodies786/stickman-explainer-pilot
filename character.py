@@ -31,11 +31,12 @@ import math
 # everywhere at once. Nothing per-scene overrides them.
 CHARACTER = {
     "name": "Ogg",
-    "head_r": 62,        # head radius (px at 720x1280) — v4: 58 -> 62
-    "torso": 150,        # neck -> hip
-    "arm_len": 110,      # shoulder -> hand
-    "leg_len": 140,      # hip -> foot
-    "shoulder_drop": 38,  # head bottom -> shoulder
+    "head_r": 54,        # head radius (px at 720x1280) — v5: 62 -> 54,
+    # nearer to human: smaller head vs body, longer torso/legs
+    "torso": 170,        # neck -> hip
+    "arm_len": 115,      # shoulder -> hand
+    "leg_len": 155,      # hip -> foot
+    "shoulder_drop": 40,  # head bottom -> shoulder
 }
 
 # expression -> (eye, mouth, brow) ; brow = "raised" | "sad" |
@@ -228,6 +229,10 @@ def draw_character(d, style, cx, cy, pose, scale=1.0):
 
     _draw_eyes(d, style, cx, cy, eye, brow, tilt, scale)
     _draw_mouth(d, style, cx, cy, mouth, tilt, scale)
+    # v5 nose hint — one short line, so the face reads as a human
+    # face (not a mask) at phone size
+    d.line([(cx + tilt + 2 * scale, cy + 2 * scale),
+            (cx + tilt + 6 * scale, cy + 12 * scale)], fill=ink, width=4)
 
     # cheeks (blush) on happy / laugh — warm dots, sell the joy
     if mouth in ("smile", "laugh") or eye == "happy":
@@ -246,7 +251,7 @@ def draw_character(d, style, cx, cy, pose, scale=1.0):
             (cx + 8 * scale, cy + hr + 14 * scale)], fill=ink, width=lw)
     sh_y = cy + hr + CHARACTER["shoulder_drop"] * scale
     sh = (cx, sh_y)
-    d.line([(cx - 26 * scale, sh_y), (cx + 26 * scale, sh_y)],
+    d.line([(cx - 32 * scale, sh_y), (cx + 32 * scale, sh_y)],
            fill=ink, width=lw)
 
     # --- body: fur tunic, not a bare line ---
@@ -270,18 +275,35 @@ def draw_character(d, style, cx, cy, pose, scale=1.0):
     # torso line below the tunic to the hip
     d.line([(cx, tunic_bot), hip], fill=ink, width=lw)
 
-    # hands: bigger filled circles (v4: r 9, were 7)
+    # --- v5 nearer to human: arms/legs bend at elbow/knee ---
+    # each limb is two segments with a small sideways bend at the
+    # joint, so it reads as an arm/leg, not a straight stick.
+    def _limb(start, ang, ln):
+        end = _dpt(start[0], start[1], ang, ln * scale)
+        # joint at ~55% with a sideways offset (perpendicular)
+        jx, jy = _dpt(start[0], start[1], ang, ln * 0.55 * scale)
+        px, py = _dpt(start[0], start[1], ang + 90, 9 * scale)
+        mid = (jx + (px - start[0]) * 0.18, jy + (py - start[1]) * 0.18)
+        d.line([start, mid], fill=ink, width=lw)
+        d.line([mid, end], fill=ink, width=lw)
+        return end
+
+    # hands: filled circles + 2 finger ticks (v5, hint of fingers)
     for ang, ln in pose["arms"]:
-        hand = _dpt(sh[0], sh[1], ang, ln * scale)
-        d.line([sh, hand], fill=ink, width=lw)
+        hand = _limb(sh, ang, ln)
         d.ellipse([hand[0] - 9 * scale, hand[1] - 9 * scale,
                    hand[0] + 9 * scale, hand[1] + 9 * scale], fill=ink)
-    # feet: bigger flat ovals (v4: 12x6, were 10x5)
+        for fx in (-4, 3):
+            d.line([(hand[0] + fx * scale, hand[1] + 6 * scale),
+                    (hand[0] + fx * scale, hand[1] + 13 * scale)],
+                   fill=ink, width=3)
+    # feet: shoe-shaped — flat oval + toe bump, reads as a foot
     for ang, ln in pose["legs"]:
-        foot = _dpt(hip[0], hip[1], ang, ln * scale)
-        d.line([hip, foot], fill=ink, width=lw)
-        d.ellipse([foot[0] - 12 * scale, foot[1] - 6 * scale,
-                   foot[0] + 12 * scale, foot[1] + 6 * scale], fill=ink)
+        foot = _limb(hip, ang, ln)
+        d.ellipse([foot[0] - 13 * scale, foot[1] - 6 * scale,
+                   foot[0] + 13 * scale, foot[1] + 6 * scale], fill=ink)
+        d.ellipse([foot[0] + 4 * scale, foot[1] - 5 * scale,
+                   foot[0] + 18 * scale, foot[1] + 5 * scale], fill=ink)
     return sh, hip
 
 

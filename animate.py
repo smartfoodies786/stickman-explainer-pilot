@@ -23,6 +23,10 @@ from styles import W, H
 FPS = 24
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+# Handwriting font for the whiteboard style (Caveat, OFL — bundled
+# in assets/fonts so the demo renders the same everywhere).
+HAND_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "assets", "fonts", "Caveat.ttf")
 GROUND_Y = 980
 
 
@@ -31,6 +35,29 @@ def _font(size, bold=False):
         return ImageFont.truetype(FONT_B if bold else FONT, max(8, int(size)))
     except OSError:
         return ImageFont.load_default()
+
+
+def _hand_font(size):
+    """Caveat handwriting font (whiteboard style); DejaVu if missing.
+    Caveat runs small, so sizes are bumped ~1.35x by callers."""
+    try:
+        return ImageFont.truetype(HAND_FONT, max(8, int(size)))
+    except OSError:
+        return _font(size, bold=True)
+
+
+def _board_frame(d, style):
+    """Whiteboard frame, drawn inset so the slow camera zoom (which
+    crops ~3% at the edges) never cuts it off: aluminium border +
+    a marker tray with a red and a blue marker at the bottom."""
+    frame = (150, 150, 150)
+    d.rectangle([24, 24, W - 24, H - 24], outline=frame, width=8)
+    # marker tray (above the narration box, inside the frame)
+    d.line([(60, 1008), (660, 1008)], fill=frame, width=4)
+    for mx, col in ((110, (210, 40, 40)), (190, (30, 90, 200))):
+        d.rounded_rectangle([mx, 1014, mx + 62, 1026], radius=5, fill=col)
+    d.rounded_rectangle([560, 1014, 620, 1026], radius=5,
+                        fill=(90, 90, 90))  # eraser
 
 
 def _lerp(a, b, t):

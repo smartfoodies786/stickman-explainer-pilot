@@ -1,15 +1,14 @@
-"""Character showcase (v4): Ogg's character sheet + showreel clip.
+"""Character showcase (v5): the whole family — 12 characters.
 
-Builds two files so nabil can SEE the new character, not just read
-about it:
-  out/character-sheet.png  — 720x1280, 8 expressions + 4 poses, labelled
-  out/character-showcase.mp4 — 7 s, 720x1280, 24 fps, Ogg walks in,
-    waves happy, goes surprised, sad, determined, points and laughs.
+Builds:
+  out/character-sheet-v5.png — 720x1280, all 12, name + outfit label
+  out/family-showcase.mp4   — 10 s, 720x1280, 24 fps, a tiny funny
+    family moment: Milo the cat steals the fish, Bobo the dog
+    chases him, everyone reacts, friends arrive, group wave.
 
 Run:  python character_showcase.py [--style colorful|minimal|classic]
-Voice: one line "Hi! I'm Ogg!" via voice.make_voice (edge-tts >
-gTTS > flite > silent). The clip is 7 s; the voice is padded with
-silence to full length, never cut short.
+Voice: "Meet the whole family!" via voice.make_voice (edge-tts >
+gTTS > flite > silent), padded to 10 s.
 """
 import argparse
 import math
@@ -21,34 +20,54 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from animate import FPS, GROUND_Y, _font, _sun
-from character import CHARACTER, draw_character
+from cast import (draw_baby, draw_cat, draw_daughter, draw_dog,
+                  draw_father, draw_friend, draw_girlfriend,
+                  draw_mother, draw_son, draw_wife)
+from character import draw_character
 from render import encode_frames, probe_duration
 from styles import W, H, get_style
 from voice import make_voice
 
-EXPRESSIONS = [
-    ("happy", "HAPPY"), ("surprised", "SURPRISED"),
-    ("sad", "SAD"), ("angry", "ANGRY"),
-    ("determined", "DETERMINED"), ("sleepy", "SLEEPY"),
-    ("laugh", "LAUGH"), ("confused", "CONFUSED"),
-]
-POSES = [
-    ("WALK", {"arms": [(-35, 100), (35, 100)], "legs": [(30, 135), (-30, 135)],
-              "expression": "happy"}),
-    ("POINT", {"arms": [(15, 110), (145, 115)], "legs": [(-12, 135), (12, 135)],
-               "expression": "determined"}),
-    ("SHRUG", {"arms": [(-115, 100), (115, 100)], "legs": [(-12, 135), (12, 135)],
-               "expression": "confused"}),
-    ("SIT", {"arms": [(70, 100), (20, 95)], "legs": [(80, 90), (100, 90)],
-             "expression": "happy"}),
+# (name, role, outfit, draw-fn) — sheet order, 4 cols x 3 rows
+SHEET = [
+    ("OGG", "DAD", "red headband, fur tunic",
+     lambda d, st, cx, cy: draw_character(
+         d, st, cx, cy, {"arms": [(-15, 105), (15, 105)],
+                         "legs": [(-10, 135), (10, 135)],
+                         "expression": "happy"}, scale=0.42)),
+    ("MINA", "WIFE", "teal dress + white apron",
+     lambda d, st, cx, cy: draw_wife(d, st, cx, cy, scale=0.42)),
+    ("LILA", "FRIEND", "lavender tunic, purple sash",
+     lambda d, st, cx, cy: draw_girlfriend(d, st, cx, cy, scale=0.42)),
+    ("BABA", "FATHER", "brown robe, grey beard, staff",
+     lambda d, st, cx, cy: draw_father(d, st, cx, cy, scale=0.42)),
+    ("AMMA", "MOTHER", "maroon dress + grey shawl",
+     lambda d, st, cx, cy: draw_mother(d, st, cx, cy, scale=0.42)),
+    ("BRAM", "FRIEND 1", "tall, blue headband + sash",
+     lambda d, st, cx, cy: draw_friend(d, st, cx, cy, scale=0.42,
+                                       which=1)),
+    ("GUS", "FRIEND 2", "short, green cap + tunic",
+     lambda d, st, cx, cy: draw_friend(d, st, cx, cy, scale=0.42,
+                                       which=2)),
+    ("KIP", "SON", "orange tunic, tiny spear",
+     lambda d, st, cx, cy: draw_son(d, st, cx, cy, scale=0.35)),
+    ("LULU", "DAUGHTER", "pink dress, pigtails",
+     lambda d, st, cx, cy: draw_daughter(d, st, cx, cy, scale=0.35)),
+    ("PIP", "BABY", "yellow blanket, in Mina's arms",
+     lambda d, st, cx, cy: draw_baby(d, st, cx, cy - 10, scale=0.32)),
+    ("MILO", "CAT", "orange collar, pointy ears",
+     lambda d, st, cx, cy: draw_cat(d, st, cx, cy + 130, state="sit",
+                                    t=0.0, scale=0.9)),
+    ("BOBO", "DOG", "red bandana, floppy ears",
+     lambda d, st, cx, cy: draw_dog(d, st, cx, cy + 130, state="sit",
+                                    t=0.0, scale=1.0)),
 ]
 
 
-def _label(d, text, cx, y, style, size=30):
-    f = _font(size, True)
+def _label(d, text, cx, y, style, size=20, bold=True):
+    f = _font(size, bold)
     w = d.textlength(text, font=f)
-    # clamp inside the frame — "DETERMINED" (first column) was clipped
-    x = max(8, min(cx - w / 2, W - 8 - w))
+    x = max(4, min(cx - w / 2, W - 4 - w))
     d.text((x, y), text, font=f, fill=style["accent"])
 
 
@@ -56,110 +75,144 @@ def build_sheet(style, out_path):
     img = Image.new("RGB", (W, H), style["bg"])
     d = ImageDraw.Draw(img)
     ink = style["ink"]
-    d.text((50, 36), "OGG", font=_font(64, True), fill=ink)
-    d.text((50, 108), "Character Sheet  —  v4",
-           font=_font(32, True), fill=style["accent"])
-    d.line([(50, 152), (670, 152)], fill=style["box_edge"], width=3)
-
-    # --- 8 expressions, 4 x 2 grid, full body at scale 0.5 ---
-    # (feet end ~cy+179, label sits just below at +262 — no overlap)
-    cell_w, cell_h = 180, 310
-    y0 = 170
-    for i, (expr, label) in enumerate(EXPRESSIONS):
+    d.text((40, 28), "THE FAMILY", font=_font(54, True), fill=ink)
+    d.text((40, 92), "Character Sheet  —  v5  ·  12 characters",
+           font=_font(26, True), fill=style["accent"])
+    d.line([(40, 132), (680, 132)], fill=style["box_edge"], width=3)
+    cell_w = 180
+    import textwrap
+    for i, (name, role, outfit, fn) in enumerate(SHEET):
         col, row = i % 4, i // 4
         cx = 90 + col * cell_w
-        cy = y0 + row * cell_h + 78
-        draw_character(d, style, cx, cy,
-                       {"arms": [(-15, 105), (15, 105)],
-                        "legs": [(-10, 135), (10, 135)],
-                        "expression": expr}, scale=0.5)
-        _label(d, label, cx, y0 + row * cell_h + 262, style, size=26)
-
-    # --- 4 poses, bottom row ---
-    y1 = 800
-    d.line([(50, y1 - 12), (670, y1 - 12)], fill=style["box_edge"], width=3)
-    d.text((50, y1 + 6), "POSES", font=_font(32, True), fill=style["accent"])
-    for i, (label, pose) in enumerate(POSES):
-        cx = 90 + i * cell_w
-        # sit reads only if the body is lower (cy 760 like the fire sit)
-        cy = 1010 if label == "SIT" else 950
-        draw_character(d, style, cx, cy, pose, scale=0.6)
-        _label(d, label, cx, 1180, style, size=26)
-    d.text((50, 1228), "Same Ogg in every scene — red headband, fur tunic.",
-           font=_font(24), fill=ink)
+        top = 150 + row * 340
+        cy = top + 78
+        fn(d, style, cx, cy)
+        _label(d, name, cx, top + 246, style, size=20)
+        for j, line in enumerate(textwrap.wrap(
+                f"{role.lower()} · {outfit}", width=22)):
+            _label(d, line, cx, top + 274 + j * 20, style, size=13,
+                   bold=False)
     img.save(out_path)
     return out_path
 
 
-def _showcase_pose(t):
-    """Pose timeline for the 7 s clip. Returns pose dict + beat label."""
-    if t < 1.5:  # walk in from the left
-        k = t / 1.5
-        step = math.sin(t * 12)
-        return {"cx": 90 + 270 * k, "cy": 640 - abs(step) * 8,
-                "arms": [(-38 * step, 100), (38 * step, 100)],
-                "legs": [(32 * step, 135), (-32 * step, 135)],
-                "expression": "happy", "tilt": 0.0}, "WALK"
-    if t < 2.5:  # happy wave
-        wave = math.sin(t * 8)
-        return {"cx": 360, "cy": 640,
-                "arms": [(150 + 25 * wave, 105), (-20, 100)],
-                "legs": [(-12, 135), (12, 135)],
-                "expression": "happy", "tilt": 0.0}, "HAPPY!"
-    if t < 3.5:  # surprised
-        return {"cx": 360, "cy": 640,
-                "arms": [(-115, 100), (115, 100)],
-                "legs": [(-12, 135), (12, 135)],
-                "expression": "surprised", "tilt": 8.0}, "SURPRISED!"
-    if t < 4.5:  # sad, head droops a little
-        return {"cx": 360, "cy": 650,
-                "arms": [(-10, 100), (10, 100)],
-                "legs": [(-12, 135), (12, 135)],
-                "expression": "sad", "tilt": 0.0}, "SAD..."
-    if t < 5.5:  # determined point
-        return {"cx": 360, "cy": 640,
-                "arms": [(15, 110), (145, 115)],
-                "legs": [(-12, 135), (12, 135)],
-                "expression": "determined", "tilt": 6.0}, "DETERMINED!"
-    # laugh, arms up
-    bob = math.sin(t * 6) * 5
-    return {"cx": 360, "cy": 640 + bob,
-            "arms": [(-150, 100), (150, 100)],
-            "legs": [(-12, 135), (12, 135)],
-            "expression": "laugh", "tilt": 0.0}, "HA HA!"
+# ------------------------------------------------------------- family clip
+ADULTS = [  # (key, x, cy, draw)
+    ("baba", 65, 791, lambda d, st, p: draw_father(d, st, 65, 791, p, scale=0.5)),
+    ("amma", 148, 799, lambda d, st, p: draw_mother(d, st, 148, 799, p, scale=0.48)),
+    ("ogg", 238, 791, None),  # drawn specially (pointing)
+    ("mina", 332, 800, None),  # drawn specially (baby in arms)
+    ("lila", 425, 799, lambda d, st, p: draw_girlfriend(d, st, 425, 799, p, scale=0.48)),
+    ("bram", 515, 776, lambda d, st, p: draw_friend(d, st, 515, 776, p, scale=0.5, which=1)),
+    ("gus", 602, 813, lambda d, st, p: draw_friend(d, st, 602, 813, p, scale=0.5, which=2)),
+]
+
+
+def _wave_arms(t, big=False):
+    w = math.sin(t * 6) * (28 if big else 18)
+    return [(150 + w, 105), (-150 - w, 105)]
+
+
+def _pose(expr, arms=None, legs=None):
+    return {"arms": arms or [(-15, 105), (15, 105)],
+            "legs": legs or [(-10, 135), (10, 135)],
+            "expression": expr}
 
 
 def build_clip(style, frames_dir, out_path, workdir):
-    dur = 7.0
+    dur = 10.0
     os.makedirs(frames_dir, exist_ok=True)
     n = int(dur * FPS)
     for i in range(n):
         t = i / FPS
         img = Image.new("RGB", (W, H), style["bg"])
         d = ImageDraw.Draw(img)
-        d.text((50, 55), "MEET OGG!", font=_font(40, True),
+        d.text((40, 40), "MEET THE FAMILY!", font=_font(36, True),
                fill=style["accent"])
-        d.line([(50, 105), (670, 105)], fill=style["box_edge"], width=2)
+        d.line([(40, 92), (680, 92)], fill=style["box_edge"], width=2)
         _sun(d, style)
         d.line([(60, GROUND_Y), (660, GROUND_Y)], fill=style["ink"], width=5)
-        pose, beat = _showcase_pose(t)
-        cx, cy = pose.pop("cx"), pose.pop("cy")
-        draw_character(d, style, cx, cy, pose, scale=1.0)
-        if beat == "SURPRISED!":
-            d.text((480, 470), "?", font=_font(100, True),
-                   fill=style["warm"])
-        # beat label, bottom box
+
+        if t < 2.5:
+            beat, caption = "MEET OGG + MINA!", "Ogg points proudly. Mina is not impressed."
+            ogg = _pose("happy", arms=[(15, 110), (145, 115)])
+            mina = _pose("angry", arms=[(-60, 100), (60, 100)])
+            cat_state, cat_x, dog_state, dog_x = "sit", 95, "sit", 640
+            fish = None
+        elif t < 5.0:
+            beat, caption = "MILO STEALS THE FISH!", "The cat grabs it — Bobo gives chase!"
+            ogg = _pose("surprised", arms=[(-115, 100), (115, 100)])
+            mina = _pose("laugh", arms=[(-60, 100), (60, 100)])
+            # cat runs left->right with the fish, dog chases behind
+            k = (t - 2.5) / 2.5
+            cat_state, cat_x = "walk", 95 + 260 * k
+            dog_state, dog_x = "run", 640 - 300 * k
+            fish = (cat_x + 30, GROUND_Y - 55)
+        elif t < 7.5:
+            beat, caption = "FRIENDS ARRIVE!", "Bram and Gus wave — Baba taps his staff."
+            ogg = _pose("happy", arms=_wave_arms(t, big=True))
+            mina = _pose("happy", arms=_wave_arms(t))
+            cat_state, cat_x, dog_state, dog_x = "sit", 355, "sit", 640
+            fish = None
+        else:
+            beat, caption = "THE WHOLE FAMILY!", "Everyone waves — even Bobo begs for the fish."
+            ogg = _pose("laugh", arms=_wave_arms(t, big=True))
+            mina = _pose("happy", arms=_wave_arms(t))
+            cat_state, cat_x, dog_state, dog_x = "scared", 355, "beg", 640
+            fish = None
+
+        # --- pets (behind humans) ---
+        draw_cat(d, style, cat_x, GROUND_Y, state=cat_state, t=t, scale=0.9)
+        draw_dog(d, style, dog_x, GROUND_Y, state=dog_state, t=t, scale=1.0)
+        if fish:
+            fx, fy = fish
+            d.ellipse([fx - 14, fy - 8, fx + 14, fy + 8], fill=style["blue"])
+            d.polygon([(fx + 14, fy), (fx + 28, fy - 8), (fx + 28, fy + 8)],
+                      fill=style["blue"])
+
+        # --- kids in front row ---
+        bob = math.sin(t * 6) * 4
+        draw_son(d, style, 175, 847 + bob,
+                 {"arms": _wave_arms(t), "legs": [(25, 70), (-25, 70)],
+                  "expression": "laugh" if t >= 2.5 else "happy"}, scale=0.35)
+        draw_daughter(d, style, 480, 847 + bob,
+                      {"arms": _wave_arms(t), "legs": [(25, 70), (-25, 70)],
+                       "expression": "happy"}, scale=0.35)
+
+        # --- adults ---
+        draw_father(d, style, 65, 791,
+                    _pose("determined", arms=[(-15, 100), (15, 100)]),
+                    scale=0.5)
+        draw_mother(d, style, 148, 799,
+                    _pose("happy", arms=_wave_arms(t)), scale=0.48)
+        draw_character(d, style, 238, 791, ogg, scale=0.5)
+        draw_wife(d, style, 332, 800, mina, scale=0.48)
+        # Pip the baby, asleep in Mina's arms
+        draw_baby(d, style, 312, 872, scale=0.32, state="sleep")
+        draw_girlfriend(d, style, 425, 799,
+                        _pose("happy", arms=_wave_arms(t)), scale=0.48)
+        draw_friend(d, style, 515, 776,
+                    _pose("happy", arms=_wave_arms(t, big=True)),
+                    scale=0.5, which=1)
+        draw_friend(d, style, 602, 813,
+                    _pose("laugh", arms=_wave_arms(t, big=True)),
+                    scale=0.5, which=2)
+
+        # beat label + caption, bottom box
         d.rectangle([40, 1030, 680, 1210], fill=style["box_fill"],
                     outline=style["box_edge"], width=3)
-        f = _font(48, True)
+        f = _font(44, True)
         w = d.textlength(beat, font=f)
-        d.text((360 - w / 2, 1080), beat, font=f, fill=style["ink"])
+        d.text((360 - w / 2, 1050), beat, font=f, fill=style["ink"])
+        f2 = _font(24)
+        w2 = d.textlength(caption, font=f2)
+        d.text((360 - w2 / 2, 1125), caption, font=f2, fill=style["ink"])
         img.save(os.path.join(frames_dir, f"f{i:04d}.png"))
-    seg = os.path.join(workdir, "showcase_seg.mp4")
+    seg = os.path.join(workdir, "family_seg.mp4")
     encode_frames(frames_dir, seg, fps=FPS)
-    # voice: one line, padded with silence to the full 7 s
-    audio, source = make_voice("Hi! I'm Ogg!", os.path.join(workdir, "ogg_voice"))
-    print(f"[showcase] voice={source}")
+    audio, source = make_voice("Meet the whole family! Ogg, Mina, and everyone!",
+                               os.path.join(workdir, "family_voice"))
+    print(f"[family] voice={source}")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", seg, "-i", audio,
                     "-filter_complex", "[1:a]apad[a]",
                     "-map", "0:v", "-map", "[a]", "-c:v", "copy",
@@ -169,7 +222,7 @@ def build_clip(style, frames_dir, out_path, workdir):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Ogg character showcase (v4)")
+    ap = argparse.ArgumentParser(description="Family showcase (v5)")
     ap.add_argument("--style", default="colorful",
                     choices=["minimal", "colorful", "classic"])
     ap.add_argument("--outdir", default="out")
@@ -178,10 +231,11 @@ def main():
     os.makedirs(args.outdir, exist_ok=True)
     workdir = os.path.join(args.outdir, "work")
     os.makedirs(workdir, exist_ok=True)
-    sheet = build_sheet(style, os.path.join(args.outdir, "character-sheet.png"))
+    sheet = build_sheet(style, os.path.join(args.outdir,
+                                            "character-sheet-v5.png"))
     print(f"[sheet] {sheet}")
-    clip, source = build_clip(style, os.path.join(workdir, "showcase_frames"),
-                              os.path.join(args.outdir, "character-showcase.mp4"),
+    clip, source = build_clip(style, os.path.join(workdir, "family_frames"),
+                              os.path.join(args.outdir, "family-showcase.mp4"),
                               workdir)
     print(f"[clip] {clip} ({probe_duration(clip):.2f}s, voice={source})")
     return 0

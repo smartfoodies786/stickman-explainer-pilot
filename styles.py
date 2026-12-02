@@ -64,6 +64,34 @@ STYLES = {
         "moon": (90, 120, 170),
         "fire": ((255, 140, 40), (255, 200, 60)),
     },
+    "whiteboard": {
+        # Whiteboard animation: pure white board, black marker
+        # lines, red + blue marker accents, handwriting (Caveat,
+        # OFL) for captions, an aluminium board frame drawn by
+        # the renderer. Characters are drawn with the same
+        # marker ink, so Ogg/Mina read as drawn on the board.
+        "label": "Whiteboard · Marker on Board",
+        "bg": (255, 255, 255),
+        "grid": False,
+        "grid_color": None,
+        "grid_alpha": 0,
+        "ink": (35, 35, 35),
+        "accent": (30, 90, 200),    # blue marker
+        "warm": (210, 40, 40),      # red marker
+        "green": (40, 140, 80),
+        "blue": (30, 90, 200),
+        "yellow": (235, 185, 60),
+        "lw": 5,
+        "caption": "plain",
+        "box_fill": (255, 255, 255),
+        "box_edge": (35, 35, 35),
+        "headband": (210, 40, 40),
+        "sun": (235, 185, 60),
+        "moon": (30, 90, 200),
+        "fire": ((210, 40, 40), (235, 140, 40)),
+        "whiteboard": True,         # renderer draws the board frame
+        "hand_font": True,          # renderer uses Caveat for text
+    },
     "classic": {
         # A1 Classic Black & White: black paper, white lines,
         # maximum contrast, no colour at all.
